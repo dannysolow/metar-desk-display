@@ -1,0 +1,6 @@
+[submodule "components/lvgl"]
+	path = components/lvgl
+	url = https://github.com/lvgl/lvgl
+[submodule "third_party/esp-bsp"]
+	path = third_party/esp-bsp
+	url = https://github.com/espressif/esp-bsp

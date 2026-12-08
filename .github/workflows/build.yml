@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0 # git describe sets the firmware version
+
+      - name: Build
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          . "$IDF_PATH/export.sh"
+          idf.py build
+          cd build
+          python -m esptool --chip esp32s3 merge-bin -o metar-desk-display-full.bin @flash_args
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/metar-desk-display.bin
+            build/metar-desk-display-full.bin
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            build/metar-desk-display.bin
+            build/metar-desk-display-full.bin
+          body: |
+            **First-time flash:** `metar-desk-display-full.bin` at address `0x0` (see docs/flashing.md).
+            **OTA image:** `metar-desk-display.bin` (the display downloads this itself once OTA lands).
