@@ -3,7 +3,6 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -17,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 0 # git describe sets the firmware version
+          fetch-depth: 0
 
       - name: Build
         shell: bash
@@ -35,11 +34,31 @@ jobs:
             build/metar-desk-display.bin
             build/metar-desk-display-full.bin
 
+      # Releasing: bump version.txt in a PR. When it merges to main and no release
+      # exists for that version yet, CI tags the commit and publishes the release.
+      - name: Check for new version
+        id: ver
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(tr -d '[:space:]' < version.txt)"
+          echo "tag=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          [[ "$v" == *-* ]] && echo "pre=true" >> "$GITHUB_OUTPUT" || echo "pre=false" >> "$GITHUB_OUTPUT"
+
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.new == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ steps.ver.outputs.pre == 'true' }}
           files: |
             build/metar-desk-display.bin
             build/metar-desk-display-full.bin

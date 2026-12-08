@@ -27,7 +27,7 @@ cd metar-desk-display
 idf.py build flash monitor
 ```
 
-CI builds every push; tags `v*` publish a release with a flash-ready image.
+CI builds every push and PR. To release, bump `version.txt` in a PR; when it merges, CI tags it and publishes a release with a flash-ready image.
 To flash without installing anything, see [docs/flashing.md](docs/flashing.md).
 
 ## Layout
