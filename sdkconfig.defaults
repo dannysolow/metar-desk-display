@@ -1,0 +1,56 @@
+CONFIG_IDF_TARGET="esp32s3"
+
+# ---- Flash and partitions (8 MB layout works on 8 MB and 16 MB modules) ----
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# ---- OTA rollback: a new image must mark itself valid or the bootloader reverts ----
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# ---- CPU / RTOS ----
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# ---- PSRAM: octal 80 MHz, code + rodata executed from PSRAM so flash writes
+# ---- don't stall the framebuffer (Espressif RGB LCD drift FAQ) ----
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y
+CONFIG_SPIRAM_RODATA=y
+
+# ---- Cache sized for bounce-buffer mode ----
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+
+# ---- RGB LCD ----
+CONFIG_LCD_RGB_ISR_IRAM_SAFE=y
+# Safety net: if the panel ever loses sync, re-align at the next VSYNC instead of
+# drifting permanently. The stress test is what tells us whether it's needed.
+CONFIG_LCD_RGB_RESTART_IN_VSYNC=y
+
+# ---- Wi-Fi: keep credentials in RAM config (we persist them ourselves) ----
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+
+# ---- LVGL (Kconfig, no lv_conf.h) ----
+CONFIG_LV_CONF_SKIP=y
+CONFIG_LV_COLOR_DEPTH_16=y
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+CONFIG_LV_DEF_REFR_PERIOD=15
+CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_48=y
+CONFIG_LV_USE_QRCODE=y
+CONFIG_LV_USE_LOG=y
+CONFIG_LV_LOG_LEVEL_WARN=y
+CONFIG_LV_USE_SYSMON=n
+CONFIG_LV_BUILD_EXAMPLES=n

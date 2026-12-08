@@ -1,0 +1,4 @@
+idf_component_register(
+    SRCS "main.c" "bringup_ui.c" "stress_test.c"
+    INCLUDE_DIRS "."
+    REQUIRES board lvgl esp_lvgl_port nvs_flash esp_wifi esp_netif esp_event app_update esp_partition spi_flash esp_psram esp_timer)
