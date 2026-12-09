@@ -21,6 +21,7 @@ static void defaults(settings_t *s)
     strcpy(s->station_label[1], "Reagan National");
     strcpy(s->tz, "EST5EDT,M3.2.0,M11.1.0");
     strcpy(s->tz_label, "Eastern");
+    strcpy(s->pilot, "Matt");
 }
 
 static void get(nvs_handle_t h, const char *key, char *dst, size_t len)
@@ -52,6 +53,7 @@ void settings_load(settings_t *s)
     get(h, "wx1_label", s->station_label[1], sizeof s->station_label[1]);
     get(h, "tz", s->tz, sizeof s->tz);
     get(h, "tz_label", s->tz_label, sizeof s->tz_label);
+    get(h, "pilot", s->pilot, sizeof s->pilot);
     nvs_close(h);
 }
 
@@ -82,6 +84,7 @@ bool settings_save(const settings_t *s)
     put(h, "wx1_label", s->station_label[1]);
     put(h, "tz", s->tz);
     put(h, "tz_label", s->tz_label);
+    put(h, "pilot", s->pilot);
     board_flash_write_begin();
     esp_err_t err = nvs_commit(h);
     board_flash_write_end();

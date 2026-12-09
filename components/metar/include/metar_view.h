@@ -14,6 +14,7 @@ typedef struct {
     const char *cat_code;   /* "VFR" */
     char cat_sub[48];       /* "Visual flight rules" or "From a report 97 min old" */
     bool stale;
+    char greeting[96];      /* "Gusty one out there, Captain Matt." or "" (see greeting.h) */
 
     char time[16];          /* "6:47 PM" (local) */
     char date[40];          /* "Tue, Dec 8 · Eastern" */

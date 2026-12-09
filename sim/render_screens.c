@@ -9,6 +9,7 @@
 #include "src/libs/lodepng/lodepng.h"
 #include "metar_fixtures.h"
 #include "metar_view.h"
+#include "greeting.h"
 #include "sun.h"
 #include "taf.h"
 #include "ui.h"
@@ -88,6 +89,7 @@ int main(int argc, char **argv)
         metar_view_t v;
         metar_view_build(&fx[i].metar, fx[i].now, "Eastern", &v);
         metar_view_set_home(&v, "KVKX", "Potomac Airfield", "Andrews");
+        greeting_build(&fx[i].metar, v.cat, v.stale, "Matt", fx[i].now, v.greeting, sizeof v.greeting);
         ui_show_main(&v, true);
         render(disp, dir, fx[i].name);
     }

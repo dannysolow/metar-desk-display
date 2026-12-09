@@ -249,7 +249,7 @@ enum { T_WIND, T_VIS, T_CEIL, T_TEMP, T_ALT, T_AGE, T_COUNT };
 
 static struct {
     lv_obj_t *scr;
-    lv_obj_t *left, *icao, *name, *source, *last_known, *cat, *cat_sub, *time, *date;
+    lv_obj_t *left, *icao, *name, *source, *last_known, *cat, *cat_sub, *greeting, *time, *date;
     tile_t tiles[T_COUNT];
     lv_obj_t *compass;
     lv_obj_t *raw, *wifi;
@@ -316,6 +316,12 @@ static void build_main(void)
     lv_obj_set_style_text_letter_space(M.cat, -1, 0);
     M.cat_sub = label(M.left, &font_inter_400_15, 0xFFFFFF);
     lv_obj_set_width(M.cat_sub, LV_PCT(100));
+    M.greeting = label(M.left, &font_inter_400_15, 0xFFFFFF);
+    lv_obj_set_width(M.greeting, LV_PCT(100));
+    lv_obj_set_style_text_opa(M.greeting, LV_OPA_80, 0);
+    lv_obj_set_style_margin_top(M.greeting, 16, 0);
+    lv_label_set_long_mode(M.greeting, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_max_height(M.greeting, 40, 0);
     spacer(M.left);
     M.time = label(M.left, &font_inter_600_28, 0xFFFFFF);
     M.date = label(M.left, &font_inter_400_14, 0xFFFFFF);
@@ -401,6 +407,9 @@ void ui_show_main(const metar_view_t *v, bool wifi_ok)
     else lv_obj_add_flag(M.last_known, LV_OBJ_FLAG_HIDDEN);
     set_text(M.cat, v->cat_code);
     set_text(M.cat_sub, v->cat_sub);
+    set_text(M.greeting, v->greeting);
+    if (v->greeting[0]) lv_obj_remove_flag(M.greeting, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(M.greeting, LV_OBJ_FLAG_HIDDEN);
     set_text(M.time, v->time);
     set_text(M.date, v->date);
 

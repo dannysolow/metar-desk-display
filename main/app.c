@@ -22,6 +22,7 @@
 #include "freertos/task.h"
 #include "metar_json.h"
 #include "metar_view.h"
+#include "greeting.h"
 #include "sun.h"
 #include "taf.h"
 #include "ui.h"
@@ -215,6 +216,7 @@ static void render(time_t now)
         metar_view_t v;
         metar_view_build(&s_cur, now, s_cfg.tz_label, &v);
         metar_view_set_home(&v, s_cfg.home_icao, s_cfg.home_name, label_for(s_cur.icao));
+        greeting_build(&s_cur, v.cat, v.stale, s_cfg.pilot, now, v.greeting, sizeof v.greeting);
         if (!online && v.stale) {
             char last[64];
             char obs[16];

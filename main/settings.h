@@ -15,6 +15,7 @@ typedef struct {
     char station_label[SETTINGS_MAX_STATIONS][24];
     char tz[48];        /* POSIX TZ string */
     char tz_label[16];  /* shown after the date */
+    char pilot[24];     /* "Matt" -> "..., Captain Matt." on the main screen; "" turns it off */
 } settings_t;
 
 void settings_load(settings_t *s);        /* defaults for anything not stored */
