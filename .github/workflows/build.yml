@@ -80,5 +80,5 @@ jobs:
             build/metar-desk-display.bin
             build/metar-desk-display-full.bin
           body: |
-            **First-time flash:** `metar-desk-display-full.bin` at address `0x0` (see docs/flashing.md).
+            **First-time flash:** `metar-desk-display-full.bin` at address `0x0`. Use Chrome or Edge, hold BOOT while plugging into the port marked **USB** (not UART). Steps: docs/flashing.md.
             **OTA image:** `metar-desk-display.bin` (the display downloads this itself once OTA lands).

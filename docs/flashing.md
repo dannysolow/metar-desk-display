@@ -1,17 +1,20 @@
 # Flashing the display
 
-No toolchain needed. You need Chrome or Edge on a computer and a USB-C data cable.
+No toolchain needed. You need **Chrome or Edge** on a computer (Firefox and Safari
+can't talk to USB serial devices) and a USB-C data cable.
 
 1. Download `metar-desk-display-full.bin` from the latest release
    (https://github.com/dannysolow/metar-desk-display/releases).
-2. Plug the cable into the board's USB-C port labelled **UART**.
-3. Open https://espressif.github.io/esptool-js/ and click **Connect**. Pick the
-   port that appears (often "USB Single Serial" or "CH343").
-   - If it fails to connect: hold the **BOOT** button, tap **RESET**, release BOOT, try again.
+2. Hold the **BOOT** button and plug the cable into the board's USB-C port marked
+   **USB** (not UART). Release BOOT once it's plugged in.
+3. Open https://espressif.github.io/esptool-js/ and click **Connect**. Pick the port
+   that appears (on Windows it shows as a COM port, e.g. "USB JTAG/serial debug unit").
 4. Under **Program**, set Flash Address to `0x0`, choose the `-full.bin` file, click **Program**.
-5. When it says done, press **RESET** on the board (or unplug and replug).
+5. When it says done, unplug and replug the board (or press **RESET**).
 
-To see logs, use the **Console** tab on the same page at 115200 baud.
+The **UART** port didn't work for flashing on our board (repeated sync timeouts,
+even with the BOOT sequence). Use it only for serial logs: connect it, open the
+**Console** tab on the same page, and pick 115200 baud.
 
 After OTA lands (milestone 4), you only do this once; later updates install themselves.
 
