@@ -1,6 +1,7 @@
 #include "app.h"
 #include "bringup_ui.h"
 #include "net.h"
+#include "portal.h"
 #include "settings.h"
 
 #include <stdio.h>
@@ -12,6 +13,7 @@
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "esp_ota_ops.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -26,6 +28,8 @@ static const char *TAG = "app";
 #define NO_WIFI_AFTER_S   20   /* before the first report */
 #define MAX_REPORTS       12
 #define HTTP_BUF          (32 * 1024)
+#define SETUP_IDLE_S      (15 * 60) /* close setup if the phone never shows up */
+#define RESTART_AFTER_MS  8000      /* after saving, so the phone can read the result */
 
 static settings_t s_cfg;
 static metar_t s_reports[MAX_REPORTS];
@@ -34,6 +38,8 @@ static bool s_have;
 static time_t s_last_try;
 static volatile bool s_dirty = true;
 static volatile bool s_in_hw_test;
+static volatile bool s_in_setup;
+static volatile bool s_req_setup, s_req_cancel, s_req_hw_test;
 static bool s_marked_valid;
 static char *s_http;
 
@@ -136,6 +142,7 @@ static void render(time_t now)
 }
 
 /* ------------------------------------------------------------------- ui */
+/* These run in the LVGL task; the work happens in app_task. */
 
 static void exit_hw_test(void)
 {
@@ -143,11 +150,100 @@ static void exit_hw_test(void)
     s_dirty = true;
 }
 
-static void open_setup(void)
+static void open_setup(void) { s_req_setup = true; }
+static void cancel_setup(void) { s_req_cancel = true; }
+static void open_hw_test(void) { s_req_hw_test = true; }
+
+static void show_locked(void (*fn)(void *), void *arg)
 {
-    /* Setup over the phone arrives in M3. Until then the gear opens the hardware test. */
-    s_in_hw_test = true;
-    bringup_ui_show(exit_hw_test);
+    if (lvgl_port_lock(1000)) {
+        fn(arg);
+        lvgl_port_unlock();
+    }
+}
+
+static void show_setup_cb(void *arg)
+{
+    const portal_info_t *p = arg;
+    ui_show_setup(p->qr, p->ssid, p->pass, p->url);
+    ui_setup_status("");
+}
+
+static void show_status_cb(void *arg) { ui_setup_status(arg); }
+static void show_hw_test_cb(void *arg) { (void)arg; bringup_ui_show(exit_hw_test); }
+
+static void show_saved_cb(void *arg)
+{
+    ui_show_message("All set", arg);
+}
+
+static void show_wait_cb(void *arg)
+{
+    (void)arg;
+    ui_show_message("Starting setup\xE2\x80\xA6", "Looking for Wi-Fi networks nearby.");
+}
+
+/* Setup requests from the screen, and progress from the phone. */
+static void handle_setup(void)
+{
+    static uint32_t seen_seq;
+    static portal_info_t info;
+
+    if (s_req_setup) {
+        s_req_setup = false;
+        if (!s_in_setup) {
+            s_in_setup = true;
+            show_locked(show_wait_cb, NULL);
+            if (portal_start(&info)) {
+                show_locked(show_setup_cb, &info);
+            } else {
+                s_in_setup = false;
+                s_dirty = true;
+            }
+        }
+    }
+    if (!s_in_setup) {
+        s_req_cancel = s_req_hw_test = false;
+        return;
+    }
+
+    char msg[160];
+    uint32_t seq;
+    portal_state_t st = portal_status(msg, sizeof msg, &seq);
+    bool busy = st == PORTAL_CHECKING || st == PORTAL_SAVED;
+
+    if ((s_req_cancel || s_req_hw_test) && !busy) {
+        bool hw = s_req_hw_test;
+        s_req_cancel = s_req_hw_test = false;
+        portal_stop();
+        s_in_setup = false;
+        if (hw) {
+            s_in_hw_test = true;
+            show_locked(show_hw_test_cb, NULL);
+        } else {
+            s_dirty = true;
+        }
+        return;
+    }
+    s_req_cancel = s_req_hw_test = false;
+
+    if (seq != seen_seq) {
+        seen_seq = seq;
+        if (st == PORTAL_SAVED) {
+            show_locked(show_saved_cb, msg);
+            vTaskDelay(pdMS_TO_TICKS(RESTART_AFTER_MS));
+            portal_stop();
+            esp_restart();
+        }
+        show_locked(show_status_cb, msg);
+    }
+
+    if (!busy && portal_idle_seconds() > SETUP_IDLE_S) {
+        ESP_LOGI(TAG, "setup idle, closing");
+        portal_stop();
+        s_in_setup = false;
+        s_dirty = true;
+    }
 }
 
 /* ------------------------------------------------------------------ loop */
@@ -158,11 +254,12 @@ static void app_task(void *arg)
     int last_minute = -1;
     bool last_online = false;
     for (;;) {
+        handle_setup();
         time_t now = time(NULL);
         bool synced = net_time_synced();
         bool online = net_connected();
 
-        if (online && synced) {
+        if (online && synced && !s_in_setup) {
             long wait = s_have ? FETCH_EVERY_S : RETRY_EVERY_S;
             /* After a failure retry sooner than the normal 5 min. */
             if (s_have && now - s_cur.obs_time > 60 * 60) wait = RETRY_EVERY_S;
@@ -182,7 +279,7 @@ static void app_task(void *arg)
         /* Before the first report, refresh every second so connection status moves. */
         if (!s_have) s_dirty = true;
 
-        if (s_dirty && !s_in_hw_test && lvgl_port_lock(100)) {
+        if (s_dirty && !s_in_hw_test && !s_in_setup && lvgl_port_lock(100)) {
             s_dirty = false;
             render(now);
             lvgl_port_unlock();
@@ -193,7 +290,7 @@ static void app_task(void *arg)
             esp_ota_mark_app_valid_cancel_rollback();
             s_marked_valid = true;
         }
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        vTaskDelay(pdMS_TO_TICKS(s_in_setup ? 250 : 1000));
     }
 }
 
@@ -204,7 +301,8 @@ void app_start(void)
     tzset();
 
     s_http = heap_caps_malloc(HTTP_BUF, MALLOC_CAP_SPIRAM);
-    ui_callbacks_t cb = { .on_open_setup = open_setup, .on_cancel_setup = exit_hw_test };
+    ui_callbacks_t cb = { .on_open_setup = open_setup, .on_cancel_setup = cancel_setup,
+                          .on_hw_test = open_hw_test };
     ui_init(&cb);
 
     if (settings_has_wifi(&s_cfg)) net_connect(s_cfg.wifi_ssid, s_cfg.wifi_pass);

@@ -1,5 +1,6 @@
 #include "net.h"
 
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "esp_app_desc.h"
@@ -12,6 +13,7 @@
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "freertos/timers.h"
 
 static const char *TAG = "net";
@@ -21,22 +23,27 @@ static const char *TAG = "net";
 static volatile bool s_connected;
 static volatile int64_t s_down_since_us;
 static volatile bool s_want;
+static volatile bool s_paused;
+static volatile int s_last_reason;
+static volatile uint32_t s_disconnects;
 static TimerHandle_t s_retry;
 
 static void retry_cb(TimerHandle_t t)
 {
     (void)t;
-    if (s_want && !s_connected) esp_wifi_connect();
+    if (s_want && !s_paused && !s_connected) esp_wifi_connect();
 }
 
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-        if (s_want) esp_wifi_connect();
+        if (s_want && !s_paused) esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         if (s_connected) s_down_since_us = esp_timer_get_time();
         s_connected = false;
         wifi_event_sta_disconnected_t *d = data;
+        s_last_reason = d->reason;
+        s_disconnects++;
         ESP_LOGW(TAG, "disconnected, reason %d; retrying in %d s", d->reason, RETRY_MS / 1000);
         xTimerStart(s_retry, 0);
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -81,6 +88,87 @@ void net_connect(const char *ssid, const char *pass)
 }
 
 bool net_connected(void) { return s_connected; }
+
+void net_set_paused(bool paused)
+{
+    s_paused = paused;
+    if (!paused && s_want && !s_connected) esp_wifi_connect();
+}
+
+void net_forget(void)
+{
+    s_want = false;
+    esp_wifi_disconnect();
+}
+
+net_join_t net_connect_wait(const char *ssid, const char *pass, int timeout_ms)
+{
+    uint32_t seen = s_disconnects;
+    s_last_reason = 0;
+    net_connect(ssid, pass);
+    int64_t end = esp_timer_get_time() + (int64_t)timeout_ms * 1000;
+    int attempts = 1;
+    while (esp_timer_get_time() < end) {
+        if (s_connected) return NET_JOIN_OK;
+        if (s_disconnects != seen) {
+            seen = s_disconnects;
+            int r = s_last_reason;
+            if (r == WIFI_REASON_NO_AP_FOUND && attempts >= 2) return NET_JOIN_NOT_FOUND;
+            if ((r == WIFI_REASON_AUTH_FAIL || r == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
+                 r == WIFI_REASON_HANDSHAKE_TIMEOUT || r == WIFI_REASON_CONNECTION_FAIL ||
+                 r == WIFI_REASON_MIC_FAILURE) && attempts >= 2)
+                return NET_JOIN_BAD_PASSWORD;
+            attempts++;
+            esp_wifi_connect(); /* the first attempt after a mode change often fails */
+        }
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    return NET_JOIN_TIMEOUT;
+}
+
+static int cmp_rssi(const void *a, const void *b)
+{
+    return ((const net_ap_t *)b)->rssi - ((const net_ap_t *)a)->rssi;
+}
+
+int net_scan(net_ap_t *out, int max)
+{
+    wifi_scan_config_t sc = { .show_hidden = false };
+    if (esp_wifi_scan_start(&sc, true) != ESP_OK) return 0;
+    uint16_t n = 0;
+    esp_wifi_scan_get_ap_num(&n);
+    if (n > 40) n = 40;
+    wifi_ap_record_t *recs = calloc(n ? n : 1, sizeof *recs);
+    if (!recs) {
+        esp_wifi_clear_ap_list();
+        return 0;
+    }
+    esp_wifi_scan_get_ap_records(&n, recs);
+    int found = 0;
+    for (int i = 0; i < n; i++) {
+        const char *ssid = (const char *)recs[i].ssid;
+        if (!ssid[0]) continue;
+        int j;
+        for (j = 0; j < found; j++) if (!strcmp(out[j].ssid, ssid)) break;
+        if (j < found) {
+            if (recs[i].rssi > out[j].rssi) {
+                out[j].rssi = recs[i].rssi;
+                out[j].channel = recs[i].primary;
+            }
+            continue;
+        }
+        if (found == max) continue;
+        memcpy(out[found].ssid, ssid, sizeof out[found].ssid);
+        out[found].ssid[32] = 0;
+        out[found].rssi = recs[i].rssi;
+        out[found].channel = recs[i].primary;
+        out[found].open = recs[i].authmode == WIFI_AUTH_OPEN;
+        found++;
+    }
+    free(recs);
+    qsort(out, found, sizeof *out, cmp_rssi);
+    return found;
+}
 
 uint32_t net_down_seconds(void)
 {
@@ -135,7 +223,7 @@ int net_https_get(const char *url, char *buf, size_t cap)
     esp_err_t err = esp_http_client_perform(c);
     int status = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
-    if (err != ESP_OK || status != 200 || sink.overflow) {
+    if (err != ESP_OK || (status != 200 && status != 204) || sink.overflow) {
         ESP_LOGW(TAG, "GET failed: %s, HTTP %d%s", esp_err_to_name(err), status,
                  sink.overflow ? ", response too big" : "");
         return -1;

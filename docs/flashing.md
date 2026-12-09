@@ -18,6 +18,25 @@ even with the BOOT sequence). Use it only for serial logs: connect it, open the
 
 After OTA lands (milestone 4), you only do this once; later updates install themselves.
 
+## Setting up Wi-Fi and the airport
+
+1. On the display, tap **Set up Wi-Fi** (no-Wi-Fi screen) or the gear (bottom right of
+   the weather screen). It looks for networks for a few seconds, then shows a QR code.
+2. Scan the QR code with the phone camera and join the **METAR-Setup-XXXX** network.
+   The setup page should open by itself. If it doesn't, open **http://192.168.4.1**.
+3. Pick the home network (2.4 GHz only), type its password, check the airport code and
+   time zone, and tap **Save and restart display**.
+4. The display joins the network and looks up the airport before saving anything. Its
+   screen shows progress and the result. The phone may drop off the setup network while
+   the display joins yours; that's expected, so read the result on the display.
+5. If the airport has no weather station (like KVKX), the display uses the two nearest
+   reporting stations and says which one on the phone and under the airport name.
+6. On success it restarts and shows weather. On failure it says why (not found, wrong
+   password, no internet, unknown airport) and you can fix the form and try again.
+
+Setup closes itself after 15 minutes with no phone activity. **Cancel** leaves the old
+settings untouched. The hardware test is now under **Hardware test** on the setup screen.
+
 ## Hardware test screen
 
 The test screen shows a faint 40 px grid and a 1 px white border on the very edge of the panel.

@@ -5,6 +5,7 @@
 #include "metar_fixtures.h"
 #include "metar_view.h"
 #include "metar_json.h"
+#include "station.h"
 
 static int s_fail;
 
@@ -271,6 +272,48 @@ static void test_pick(void)
     EXPECT_INT(metar_pick(r, 0, pref, 2, 0, 90) == NULL, 1);
 }
 
+static void test_station(void)
+{
+    char out[48];
+    station_tidy_name("FRIENDLY/POTOMAC AIRFIELD ", out, sizeof out);
+    EXPECT_STR(out, "Potomac Airfield");
+    station_tidy_name("Andrews AFB, MD", out, sizeof out);
+    EXPECT_STR(out, "Andrews AFB");
+    station_tidy_name("Washington/Reagan-National Arpt, VA", out, sizeof out);
+    EXPECT_STR(out, "Reagan-National Arpt");
+    station_tidy_name("MONTGOMERY COUNTY AIRPARK", out, sizeof out);
+    EXPECT_STR(out, "Montgomery County Airpark");
+
+    airport_info_t a;
+    EXPECT_INT(airport_parse_json("[{\"icaoId\":\"KVKX\",\"name\":\"FRIENDLY/POTOMAC AIRFIELD \","
+                                  "\"lat\":38.7486,\"lon\":-76.9559}]", &a), 1);
+    EXPECT_STR(a.icao, "KVKX");
+    EXPECT_STR(a.name, "Potomac Airfield");
+    EXPECT_INT(a.lat * 1000, 38748);
+    EXPECT_INT(airport_parse_json("", &a), 0);
+    EXPECT_INT(airport_parse_json("[]", &a), 0);
+
+    /* bbox result around KVKX (coordinates from aviationweather.gov) */
+    metar_t r[7] = {
+        { .icao = "KCGS", .lat = 38.9806, .lon = -76.9223 },
+        { .icao = "KFME", .lat = 39.0854, .lon = -76.7594 },
+        { .icao = "KADW", .lat = 38.8108, .lon = -76.8670 },
+        { .icao = "KDAA", .lat = 38.7150, .lon = -77.1810 },
+        { .icao = "KDCA", .lat = 38.8521, .lon = -77.0377 },
+        { .icao = "KADW", .lat = 38.8108, .lon = -76.8670 }, /* older report, same station */
+        { .icao = "XNOP" },                                  /* no position */
+    };
+    char icao[2][8];
+    double d[2];
+    EXPECT_INT(station_nearest(r, 7, 38.7486, -76.9559, icao, d, 2), 2);
+    EXPECT_STR(icao[0], "KADW");
+    EXPECT_STR(icao[1], "KDCA");
+    EXPECT_INT(d[0] >= 5 && d[0] <= 7, 1);
+    EXPECT_INT(d[1] >= 6 && d[1] <= 8, 1);
+    EXPECT_INT(station_nearest(r, 1, 38.7486, -76.9559, icao, d, 2), 1);
+    EXPECT_STR(icao[0], "KCGS");
+}
+
 int main(void)
 {
     setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
@@ -279,6 +322,7 @@ int main(void)
     test_views();
     test_json();
     test_pick();
+    test_station();
     if (s_fail) {
         fprintf(stderr, "%d failures\n", s_fail);
         return 1;

@@ -23,6 +23,7 @@ typedef struct {
 typedef struct {
     char icao[8];
     char name[64];
+    double lat, lon; /* station position, 0/0 if unknown */
     time_t obs_time; /* 0 if unknown */
 
     bool has_temp, has_dewp;

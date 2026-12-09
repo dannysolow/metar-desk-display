@@ -94,6 +94,9 @@ int main(int argc, char **argv)
     ui_show_setup("WIFI:T:WPA;S:METAR-Setup-4F2A;P:kite-7342;;", "METAR-Setup-4F2A", "kite-7342",
                   "http://192.168.4.1");
     render(disp, dir, "setup");
+    ui_setup_status("Checking HomeNetwork\xE2\x80\xA6");
+    render(disp, dir, "setup_checking");
+    ui_setup_status("");
 
     ui_show_message("Getting weather for KVKX", "Connected to HomeNetwork. This takes a few seconds.");
     render(disp, dir, "message_first_boot");

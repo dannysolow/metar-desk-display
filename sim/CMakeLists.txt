@@ -19,7 +19,8 @@ add_library(cjson STATIC ${ROOT}/third_party/cJSON/cJSON.c)
 target_include_directories(cjson PUBLIC ${ROOT}/third_party/cJSON)
 
 add_library(metar STATIC ${ROOT}/components/metar/metar.c ${ROOT}/components/metar/metar_view.c
-    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/metar_fixtures.c)
+    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/station.c
+    ${ROOT}/components/metar/metar_fixtures.c)
 target_include_directories(metar PUBLIC ${ROOT}/components/metar/include)
 target_link_libraries(metar PRIVATE cjson)
 target_link_libraries(metar PUBLIC m)
