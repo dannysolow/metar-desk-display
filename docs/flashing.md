@@ -16,6 +16,11 @@ The **UART** port didn't work for flashing on our board (repeated sync timeouts,
 even with the BOOT sequence). Use it only for serial logs: connect it, open the
 **Console** tab on the same page, and pick 115200 baud.
 
+**Flashing by hand erases the settings.** The `-full.bin` image covers the whole start
+of the flash, including the area where Wi-Fi, airport and time zone are stored, so after
+a hand flash you run phone setup again. Automatic updates don't touch the settings: they
+write only the spare app slot.
+
 From v0.0.5 on, you only do this once: the display installs later releases itself (two minutes after it starts, and daily around 3 AM), showing an **Updating software** screen while it does.
 
 ## Setting up Wi-Fi and the airport

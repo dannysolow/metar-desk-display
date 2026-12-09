@@ -82,5 +82,5 @@ jobs:
             build/metar-desk-display.bin
             build/metar-desk-display-full.bin
           body: |
-            **First-time flash:** `metar-desk-display-full.bin` at address `0x0`. Use Chrome or Edge, hold BOOT while plugging into the port marked **USB** (not UART). Steps: docs/flashing.md.
-            **Update image:** `metar-desk-display.bin`. Displays running v0.0.5 or later download it themselves (on start and daily around 3 AM) and check its SHA-256.
+            **First-time flash:** `metar-desk-display-full.bin` at address `0x0`. Use Chrome or Edge, hold BOOT while plugging into the port marked **USB** (not UART). Steps: docs/flashing.md. This erases saved settings (Wi-Fi, airport, time zone): run phone setup again afterwards.
+            **Update image:** `metar-desk-display.bin`. Displays running v0.0.5 or later download it themselves (on start and daily around 3 AM) and check its SHA-256. Settings are kept.
