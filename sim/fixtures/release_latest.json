@@ -1,0 +1,52 @@
+{
+ "assets": [
+  {
+   "browser_download_url": "https://github.com/dannysolow/metar-desk-display/releases/download/v0.0.4-m3/metar-desk-display-full.bin",
+   "content_type": "application/octet-stream",
+   "created_at": "2026-12-09T02:27:06Z",
+   "digest": "sha256:b20641951457c7ff2013fb5583e8b28f0e5d6dc42fc14e58ba2164826896eaf6",
+   "download_count": 0,
+   "id": 853327563,
+   "label": "",
+   "name": "metar-desk-display-full.bin",
+   "node_id": "RA_kwDOWMK6Ts4y3L7L",
+   "size": 1955328,
+   "state": "uploaded",
+   "updated_at": "2026-12-09T02:27:07Z",
+   "url": "https://api.github.com/repos/dannysolow/metar-desk-display/releases/assets/853327563"
+  },
+  {
+   "browser_download_url": "https://github.com/dannysolow/metar-desk-display/releases/download/v0.0.4-m3/metar-desk-display.bin",
+   "content_type": "application/octet-stream",
+   "created_at": "2026-12-09T02:27:06Z",
+   "digest": "sha256:f5c449a59335ce502d69b4432e14c7d6898246db58d555b48d8a186d50c74203",
+   "download_count": 0,
+   "id": 853327562,
+   "label": "",
+   "name": "metar-desk-display.bin",
+   "node_id": "RA_kwDOWMK6Ts4y3L7K",
+   "size": 1824256,
+   "state": "uploaded",
+   "updated_at": "2026-12-09T02:27:07Z",
+   "url": "https://api.github.com/repos/dannysolow/metar-desk-display/releases/assets/853327562"
+  }
+ ],
+ "assets_url": "https://api.github.com/repos/dannysolow/metar-desk-display/releases/474596953/assets",
+ "body": "**First-time flash:** `metar-desk-display-full.bin` at address `0x0`. Use Chrome or Edge, hold BOOT while plugging into the port marked **USB** (not UART). Steps: docs/flashing.md.\n**OTA image:** `metar-desk-display.bin` (the display downloads this itself once OTA lands).\n",
+ "created_at": "2026-12-09T02:23:02Z",
+ "draft": false,
+ "html_url": "https://github.com/dannysolow/metar-desk-display/releases/tag/v0.0.4-m3",
+ "id": 474596953,
+ "immutable": false,
+ "name": "v0.0.4-m3",
+ "node_id": "RE_kwDOWMK6Ts4cScZZ",
+ "prerelease": true,
+ "published_at": "2026-12-09T02:27:06Z",
+ "tag_name": "v0.0.4-m3",
+ "tarball_url": "https://api.github.com/repos/dannysolow/metar-desk-display/tarball/v0.0.4-m3",
+ "target_commitish": "7a3a17b26d35259d743b41aef0e0e2214666b974",
+ "updated_at": "2026-12-09T02:27:07Z",
+ "upload_url": "https://uploads.github.com/repos/dannysolow/metar-desk-display/releases/474596953/assets{?name,label}",
+ "url": "https://api.github.com/repos/dannysolow/metar-desk-display/releases/474596953",
+ "zipball_url": "https://api.github.com/repos/dannysolow/metar-desk-display/zipball/v0.0.4-m3"
+}

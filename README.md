@@ -14,7 +14,7 @@ captive portal, and updates itself from GitHub Releases with automatic rollback.
 | M1 | All screens in a desktop simulator | done |
 | M2 | Live METAR + clock on device | done |
 | M3 | Captive-portal Wi-Fi + airport setup | done, awaiting hardware test |
-| M4 | OTA from GitHub Releases + rollback | |
+| M4 | OTA from GitHub Releases + rollback | done, awaiting hardware test |
 | M5 | 48 h soak, error-state polish | |
 
 ## Build
@@ -30,6 +30,21 @@ idf.py build flash monitor
 
 CI builds every push and PR. To release, bump `version.txt` in a PR; when it merges, CI tags it and publishes a release with a flash-ready image.
 To flash without installing anything, see [docs/flashing.md](docs/flashing.md).
+
+## Updates
+
+The display checks `releases/latest` two minutes after it starts and daily at a random
+minute past 3 AM local time. If the release is newer than the running build, it downloads
+`metar-desk-display.bin`, checks it against the SHA-256 digest GitHub publishes for the asset, and
+restarts into it. The new build must show weather to keep itself:
+
+- First main screen with a report: kept.
+- Online for 10 minutes without showing weather, or crashes before then: the bootloader
+  goes back to the previous build, and that version is never downloaded again.
+- Network down the whole time (can't judge): kept after 30 minutes.
+
+Releases whose version contains `-rc`, `-beta` or `-test` are published as pre-releases,
+which displays ignore.
 
 ## Screens
 
@@ -66,7 +81,8 @@ Fonts are Inter and JetBrains Mono (SIL OFL), converted by `tools/gen_fonts.sh`.
   nearest-station search (`station.c`), sample reports
 - `components/ui`: every screen (main, stale, no Wi-Fi, setup, message), shared by device and simulator
 - `main`: app entry and fetch loop (`app.c`), Wi-Fi/clock/HTTPS (`net.c`), NVS settings
-  (`settings.c`), phone setup hotspot + captive page + checks (`portal.c`, `portal.html`); hardware test screen, drift stress test, on-device screen preview
+  (`settings.c`), updates (`ota.c`), phone setup hotspot + captive page + checks (`portal.c`, `portal.html`); hardware test screen, drift stress test, on-device screen preview
+- `components/update`: GitHub release parsing and version comparison (unit-tested)
 - `sim`: desktop renderer and unit tests
 - `components/lvgl`, `third_party/esp-bsp`: pinned submodules (LVGL 9.4.0, esp_lvgl_port, GT911 driver)
 

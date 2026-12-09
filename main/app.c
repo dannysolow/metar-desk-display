@@ -1,6 +1,7 @@
 #include "app.h"
 #include "bringup_ui.h"
 #include "net.h"
+#include "ota.h"
 #include "portal.h"
 #include "settings.h"
 
@@ -9,10 +10,12 @@
 #include <string.h>
 #include <time.h>
 
+#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "esp_ota_ops.h"
+#include "esp_random.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -30,6 +33,10 @@ static const char *TAG = "app";
 #define HTTP_BUF          (32 * 1024)
 #define SETUP_IDLE_S      (15 * 60) /* close setup if the phone never shows up */
 #define RESTART_AFTER_MS  8000      /* after saving, so the phone can read the result */
+#define OTA_BOOT_DELAY_S  120       /* first update check after start */
+#define OTA_HOUR          3         /* daily check, local time, random minute */
+#define PROVE_ONLINE_S    (10 * 60) /* an update that can't show weather in this long rolls back */
+#define PROVE_GIVE_UP_S   (30 * 60) /* ...unless the network was down: then keep it */
 
 static settings_t s_cfg;
 static metar_t s_reports[MAX_REPORTS];
@@ -41,6 +48,11 @@ static volatile bool s_in_hw_test;
 static volatile bool s_in_setup;
 static volatile bool s_req_setup, s_req_cancel, s_req_hw_test;
 static bool s_marked_valid;
+static bool s_pending;          /* first boot after an update, not yet proven */
+static uint32_t s_online_s;     /* seconds online this boot, for the rollback rule */
+static bool s_boot_ota_done;
+static int s_ota_yday = -1;
+static int s_ota_minute;
 static char *s_http;
 
 /* ------------------------------------------------------------------ fetch */
@@ -246,6 +258,54 @@ static void handle_setup(void)
     }
 }
 
+/* ------------------------------------------------------------------- OTA */
+
+/* A new build proves itself by showing weather (render marks it valid). If it was
+ * online for 10 min and still couldn't, go back to the previous build. If the
+ * network was down, there's no way to judge it, so keep it after 30 min. */
+static void check_valid(void)
+{
+    if (s_marked_valid) return;
+    int64_t up_s = esp_timer_get_time() / 1000000;
+    if (s_pending && s_online_s >= PROVE_ONLINE_S) {
+        ESP_LOGE(TAG, "update never showed weather; rolling back");
+        esp_ota_mark_app_invalid_rollback_and_reboot();
+    }
+    if (!s_pending || up_s >= PROVE_GIVE_UP_S) {
+        esp_ota_mark_app_valid_cancel_rollback();
+        s_marked_valid = true;
+    }
+}
+
+static void show_progress_cb(void *arg) { ui_show_message("Updating software", arg); }
+
+static void ota_progress(const char *tag, int pct)
+{
+    char body[96];
+    snprintf(body, sizeof body, "Installing %s: %d%%. Please don\xE2\x80\x99t unplug the display.", tag, pct);
+    show_locked(show_progress_cb, body);
+}
+
+/* At most once after start (2 min in) and once a day around 3 AM. Only from a build
+ * that has proven itself, and never during setup or the hardware test. */
+static void maybe_update(const struct tm *tm, bool can)
+{
+    if (!can || !s_marked_valid || s_in_setup || s_in_hw_test) return;
+    bool boot = !s_boot_ota_done && esp_timer_get_time() > OTA_BOOT_DELAY_S * 1000000LL;
+    bool daily = tm->tm_hour == OTA_HOUR && tm->tm_min >= s_ota_minute && tm->tm_yday != s_ota_yday;
+    if (!boot && !daily) return;
+    s_boot_ota_done = true;
+    s_ota_yday = tm->tm_yday;
+
+    ota_result_t r = ota_check(s_http, HTTP_BUF, ota_progress);
+    if (r == OTA_INSTALLED) {
+        show_locked(show_progress_cb, (void *)"Installed. Restarting\xE2\x80\xA6");
+        vTaskDelay(pdMS_TO_TICKS(1500));
+        esp_restart();
+    }
+    s_dirty = true; /* redraw over the progress screen if it failed */
+}
+
 /* ------------------------------------------------------------------ loop */
 
 static void app_task(void *arg)
@@ -285,11 +345,10 @@ static void app_task(void *arg)
             lvgl_port_unlock();
         }
 
-        /* Don't let a dead network or API roll back a good build: 3 min up is good enough. */
-        if (!s_marked_valid && esp_timer_get_time() > 180LL * 1000000) {
-            esp_ota_mark_app_valid_cancel_rollback();
-            s_marked_valid = true;
-        }
+        if (online && !s_in_setup) s_online_s++;
+        check_valid();
+        maybe_update(&tm, online && synced);
+
         vTaskDelay(pdMS_TO_TICKS(s_in_setup ? 250 : 1000));
     }
 }
@@ -297,6 +356,10 @@ static void app_task(void *arg)
 void app_start(void)
 {
     settings_load(&s_cfg);
+    ota_boot();
+    s_pending = ota_pending_verify();
+    s_ota_minute = (int)(esp_random() % 60);
+    if (s_pending) ESP_LOGW(TAG, "first boot of %s; it must show weather to stay", esp_app_get_description()->version);
     setenv("TZ", s_cfg.tz, 1);
     tzset();
 

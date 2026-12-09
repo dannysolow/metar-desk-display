@@ -67,7 +67,9 @@ jobs:
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
-          [[ "$v" == *-* ]] && echo "pre=true" >> "$GITHUB_OUTPUT" || echo "pre=false" >> "$GITHUB_OUTPUT"
+          # Displays install the latest regular release, so milestone labels like -m4
+          # publish as regular releases. Only -rc/-beta/-test stay pre-releases.
+          [[ "$v" =~ -(rc|beta|test) ]] && echo "pre=true" >> "$GITHUB_OUTPUT" || echo "pre=false" >> "$GITHUB_OUTPUT"
 
       - name: Release
         if: steps.ver.outputs.new == 'true'
@@ -81,4 +83,4 @@ jobs:
             build/metar-desk-display-full.bin
           body: |
             **First-time flash:** `metar-desk-display-full.bin` at address `0x0`. Use Chrome or Edge, hold BOOT while plugging into the port marked **USB** (not UART). Steps: docs/flashing.md.
-            **OTA image:** `metar-desk-display.bin` (the display downloads this itself once OTA lands).
+            **Update image:** `metar-desk-display.bin`. Displays running v0.0.5 or later download it themselves (on start and daily around 3 AM) and check its SHA-256.
