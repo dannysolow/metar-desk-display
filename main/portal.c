@@ -247,6 +247,8 @@ static void check_and_save(const request_t *rq)
     snprintf(s.wifi_ssid, sizeof s.wifi_ssid, "%s", rq->ssid);
     snprintf(s.wifi_pass, sizeof s.wifi_pass, "%s", rq->pass);
     snprintf(s.home_icao, sizeof s.home_icao, "%s", apt.icao);
+    s.home_lat = apt.lat;
+    s.home_lon = apt.lon;
     if (strcmp(apt.icao, old.home_icao) || !old.home_name[0])
         snprintf(s.home_name, sizeof s.home_name, "%s", apt.name);
     for (int i = 0; i < SETTINGS_MAX_STATIONS; i++) {

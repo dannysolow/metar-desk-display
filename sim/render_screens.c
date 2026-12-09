@@ -8,6 +8,9 @@
 #include "lvgl.h"
 #include "src/libs/lodepng/lodepng.h"
 #include "metar_fixtures.h"
+#include "metar_view.h"
+#include "sun.h"
+#include "taf.h"
 #include "ui.h"
 
 #define W 800
@@ -78,6 +81,7 @@ int main(int argc, char **argv)
 
     ui_init(NULL);
 
+    ui_main_set_pager((ui_pager_t){ .page = 0, .pages = 3 });
     const fixture_t *fx;
     int n = fixtures_all(&fx);
     for (int i = 0; i < n; i++) {
@@ -86,6 +90,50 @@ int main(int argc, char **argv)
         metar_view_set_home(&v, "KVKX", "Potomac Airfield", "Andrews");
         ui_show_main(&v, true);
         render(disp, dir, fx[i].name);
+    }
+
+    /* Forecast, from a TAF in the aviationweather.gov format */
+    {
+        static char json[16384];
+        FILE *f = fopen(FIXTURE_DIR "/taf_kadw_kdca.json", "rb");
+        size_t len = f ? fread(json, 1, sizeof json - 1, f) : 0;
+        if (f) fclose(f);
+        json[len] = 0;
+        static taf_t tafs[2];
+        int nt = taf_parse_json(json, tafs, 2);
+        if (nt < 1) {
+            fprintf(stderr, "taf fixture missing\n");
+            return 1;
+        }
+        const time_t now = 1796773620; /* Tue Dec 8, 6:47 PM EST */
+        taf_view_t tv;
+        taf_view_build(&tafs[0], now, &tv);
+        char clock[16], date[48], d[24];
+        metar_format_clock(now, clock, sizeof clock);
+        metar_format_date(now, d, sizeof d);
+        snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
+        ui_show_taf(&tv, "Andrews (KADW) for Potomac Airfield", clock, date,
+                    (ui_pager_t){ .page = 1, .pages = 3 });
+        render(disp, dir, "forecast");
+    }
+
+    /* Daylight at KVKX: afternoon, and after dark (shows tomorrow) */
+    {
+        static const struct { time_t now; const char *name; bool paused; } cases[] = {
+            { 1796847000, "daylight", false },       /* Wed Dec 9, 3:10 PM */
+            { 1796857200, "daylight_night", true },  /* Wed Dec 9, 6:00 PM */
+        };
+        for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+            sun_view_t sv;
+            sun_view_build(38.7486, -76.9559, cases[i].now, &sv);
+            char clock[16], date[48], d[24];
+            metar_format_clock(cases[i].now, clock, sizeof clock);
+            metar_format_date(cases[i].now, d, sizeof d);
+            snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
+            ui_show_sun(&sv, "Potomac Airfield (KVKX)", clock, date,
+                        (ui_pager_t){ .page = 2, .pages = 3, .paused = cases[i].paused });
+            render(disp, dir, cases[i].name);
+        }
     }
 
     ui_show_no_wifi("KVKX", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");

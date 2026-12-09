@@ -53,6 +53,7 @@ static lv_obj_t *box(lv_obj_t *parent)
     lv_obj_t *o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
     lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE); /* taps fall through to the screen */
     return o;
 }
 
@@ -101,6 +102,56 @@ static void clicked_cancel_setup(lv_event_t *e)
 {
     (void)e;
     if (s_cb.on_cancel_setup) s_cb.on_cancel_setup();
+}
+
+static void clicked_screen(lv_event_t *e)
+{
+    (void)e;
+    if (s_cb.on_tap) s_cb.on_tap();
+}
+
+/* ------------------------------------------------------------------ pager */
+
+typedef struct {
+    lv_obj_t *row, *dots[3], *pause;
+} pager_t;
+
+static void pager_build(lv_obj_t *parent, pager_t *p)
+{
+    p->row = box(parent);
+    lv_obj_set_size(p->row, LV_SIZE_CONTENT, 24);
+    lv_obj_set_flex_flow(p->row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(p->row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(p->row, 8, 0);
+    p->pause = label(p->row, &lv_font_montserrat_14, C_LABEL);
+    lv_label_set_text(p->pause, LV_SYMBOL_PAUSE);
+    lv_obj_set_style_margin_right(p->pause, 4, 0);
+    for (int i = 0; i < 3; i++) {
+        p->dots[i] = box(p->row);
+        lv_obj_set_size(p->dots[i], 8, 8);
+        lv_obj_set_style_radius(p->dots[i], 4, 0);
+        lv_obj_set_style_bg_opa(p->dots[i], LV_OPA_COVER, 0);
+    }
+}
+
+static void pager_set(pager_t *p, ui_pager_t pg)
+{
+    if (!p->row) return;
+    if (pg.pages <= 1) {
+        lv_obj_add_flag(p->row, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_remove_flag(p->row, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < 3; i++) {
+        if (i >= pg.pages) {
+            lv_obj_add_flag(p->dots[i], LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        lv_obj_remove_flag(p->dots[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_bg_color(p->dots[i], lv_color_hex(i == pg.page ? C_VALUE : C_RING), 0);
+    }
+    if (pg.paused) lv_obj_remove_flag(p->pause, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(p->pause, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void clicked_hw_test(lv_event_t *e)
@@ -202,6 +253,7 @@ static struct {
     tile_t tiles[T_COUNT];
     lv_obj_t *compass;
     lv_obj_t *raw, *wifi;
+    pager_t pager;
 } M;
 
 static void build_tile(int idx, const char *title)
@@ -236,6 +288,7 @@ static void build_tile(int idx, const char *title)
 static void build_main(void)
 {
     M.scr = make_screen();
+    lv_obj_add_event_cb(M.scr, clicked_screen, LV_EVENT_CLICKED, NULL);
 
     /* Left category block */
     M.left = box(M.scr);
@@ -297,6 +350,9 @@ static void build_main(void)
     lv_label_set_long_mode(M.raw, LV_LABEL_LONG_DOT);
     lv_obj_set_flex_grow(M.raw, 1);
     lv_obj_set_height(M.raw, 20);
+
+    pager_build(strip, &M.pager);
+    lv_obj_add_flag(M.pager.row, LV_OBJ_FLAG_HIDDEN);
 
     M.wifi = label(strip, &lv_font_montserrat_20, C_LABEL);
     lv_label_set_text(M.wifi, LV_SYMBOL_WIFI);
@@ -365,6 +421,340 @@ void ui_show_main(const metar_view_t *v, bool wifi_ok)
     lv_obj_set_style_text_color(M.wifi, lv_color_hex(wifi_ok ? C_LABEL : C_STALE), 0);
 
     if (lv_screen_active() != M.scr) lv_screen_load(M.scr);
+}
+
+void ui_main_set_pager(ui_pager_t pg)
+{
+    if (!M.scr) build_main();
+    pager_set(&M.pager, pg);
+}
+
+/* ------------------------------------------------- forecast and daylight screens */
+
+typedef struct {
+    lv_obj_t *scr, *title, *sub, *right, *clock, *date;
+    pager_t pager;
+} frame_t;
+
+/* Header (title, subtitle, right note) and bottom strip (clock, date, dots, gear). */
+static void frame_build(frame_t *f, const char *title)
+{
+    f->scr = make_screen();
+    lv_obj_add_event_cb(f->scr, clicked_screen, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *head = box(f->scr);
+    lv_obj_set_pos(head, 0, 0);
+    lv_obj_set_size(head, SCR_W, 72);
+    lv_obj_set_style_pad_hor(head, 24, 0);
+    lv_obj_set_style_pad_top(head, 20, 0);
+    lv_obj_set_style_pad_column(head, 14, 0);
+    lv_obj_set_flex_flow(head, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(head, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_START);
+    f->title = label(head, &font_inter_600_28, C_VALUE);
+    lv_label_set_text(f->title, title);
+    f->sub = label(head, &font_inter_400_18, C_SUB);
+    lv_obj_set_style_pad_bottom(f->sub, 3, 0);
+    lv_obj_set_height(spacer(head), 1);
+    f->right = label(head, &font_inter_400_15, C_LABEL);
+    lv_obj_set_style_pad_bottom(f->right, 4, 0);
+
+    lv_obj_t *strip = box(f->scr);
+    lv_obj_set_pos(strip, 0, BODY_H);
+    lv_obj_set_size(strip, SCR_W, STRIP_H);
+    lv_obj_set_style_border_side(strip, LV_BORDER_SIDE_TOP, 0);
+    lv_obj_set_style_border_width(strip, 1, 0);
+    lv_obj_set_style_border_color(strip, lv_color_hex(C_STRIP), 0);
+    lv_obj_set_style_pad_left(strip, 24, 0);
+    lv_obj_set_style_pad_right(strip, 8, 0);
+    lv_obj_set_style_pad_column(strip, 16, 0);
+    lv_obj_set_flex_flow(strip, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(strip, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    f->clock = label(strip, &font_inter_600_18, C_VALUE);
+    f->date = label(strip, &font_inter_400_14, C_LABEL);
+    lv_obj_set_height(spacer(strip), 1);
+    pager_build(strip, &f->pager);
+    lv_obj_set_height(spacer(strip), 1);
+
+    lv_obj_t *gear = lv_button_create(strip);
+    lv_obj_remove_style_all(gear);
+    lv_obj_set_size(gear, 44, 44);
+    lv_obj_set_style_radius(gear, 10, 0);
+    lv_obj_set_style_bg_color(gear, lv_color_hex(C_TILE), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(gear, LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(gear, clicked_open_setup, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_ext_click_area(gear, 8);
+    lv_obj_t *gl = label(gear, &lv_font_montserrat_20, C_SUB);
+    lv_label_set_text(gl, LV_SYMBOL_SETTINGS);
+    lv_obj_center(gl);
+}
+
+static void frame_set(frame_t *f, const char *sub, const char *right, const char *clock,
+                      const char *date, ui_pager_t pg)
+{
+    set_text(f->sub, sub ? sub : "");
+    set_text(f->right, right ? right : "");
+    set_text(f->clock, clock ? clock : "");
+    set_text(f->date, date ? date : "");
+    pager_set(&f->pager, pg);
+}
+
+/* Forecast table: columns at these x offsets inside the 24 px margins. */
+#define TC_TIME 0
+#define TC_CAT  156
+#define TC_WIND 248
+#define TC_VIS  398
+#define TC_SKY  530
+#define T_ROW_H 74
+#define T_ROW_NOTE_H 100
+
+typedef struct {
+    lv_obj_t *box, *from, *to, *chip, *chip_l, *wind, *wind_sub, *vis, *vis_sub, *sky, *sky_sub, *note;
+} taf_row_ui_t;
+
+static struct {
+    frame_t f;
+    taf_row_ui_t rows[TAF_ROWS];
+} TF;
+
+static lv_obj_t *cell(lv_obj_t *parent, int x, int y, int w, const lv_font_t *font, uint32_t color)
+{
+    lv_obj_t *l = label(parent, font, color);
+    lv_obj_set_pos(l, x, y);
+    lv_obj_set_width(l, w);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
+    return l;
+}
+
+static void build_taf(void)
+{
+    frame_build(&TF.f, "Forecast");
+    lv_obj_t *table = box(TF.f.scr);
+    lv_obj_set_pos(table, 24, 72);
+    lv_obj_set_size(table, SCR_W - 48, BODY_H - 72);
+    lv_obj_set_flex_flow(table, LV_FLEX_FLOW_COLUMN);
+
+    lv_obj_t *head = box(table);
+    lv_obj_set_size(head, LV_PCT(100), 28);
+    lv_obj_set_style_border_side(head, LV_BORDER_SIDE_BOTTOM, 0);
+    lv_obj_set_style_border_width(head, 1, 0);
+    lv_obj_set_style_border_color(head, lv_color_hex(C_TILE_LINE), 0);
+    static const struct { int x; const char *t; } cols[] = {
+        { TC_TIME, "LOCAL TIME" }, { TC_CAT, "RULES" }, { TC_WIND, "WIND" }, { TC_VIS, "VISIBILITY" }, { TC_SKY, "CLOUDS" },
+    };
+    for (size_t i = 0; i < sizeof cols / sizeof cols[0]; i++) {
+        lv_obj_t *l = label(head, &font_inter_600_13, C_LABEL);
+        lv_obj_set_style_text_letter_space(l, 1, 0);
+        lv_label_set_text(l, cols[i].t);
+        lv_obj_set_pos(l, cols[i].x, 6);
+    }
+
+    for (int i = 0; i < TAF_ROWS; i++) {
+        taf_row_ui_t *r = &TF.rows[i];
+        r->box = box(table);
+        lv_obj_set_size(r->box, LV_PCT(100), T_ROW_H);
+        lv_obj_set_style_border_side(r->box, LV_BORDER_SIDE_BOTTOM, 0);
+        lv_obj_set_style_border_width(r->box, 1, 0);
+        lv_obj_set_style_border_color(r->box, lv_color_hex(C_STRIP), 0);
+        r->from = cell(r->box, TC_TIME, 0, 150, &font_inter_700_20, C_VALUE);
+        r->to = cell(r->box, TC_TIME, 0, 150, &font_inter_400_14, C_LABEL);
+        r->chip = box(r->box);
+        lv_obj_set_size(r->chip, 72, 28);
+        lv_obj_set_style_radius(r->chip, 8, 0);
+        lv_obj_set_style_bg_opa(r->chip, LV_OPA_COVER, 0);
+        r->chip_l = label(r->chip, &font_inter_600_18, 0xFFFFFF);
+        lv_obj_center(r->chip_l);
+        r->wind = cell(r->box, TC_WIND, 0, 146, &font_inter_700_20, C_VALUE);
+        r->wind_sub = cell(r->box, TC_WIND, 0, 146, &font_inter_400_14, C_SUB);
+        r->vis = cell(r->box, TC_VIS, 0, 128, &font_inter_700_20, C_VALUE);
+        r->vis_sub = cell(r->box, TC_VIS, 0, 128, &font_inter_400_14, C_SUB);
+        r->sky = cell(r->box, TC_SKY, 0, SCR_W - 48 - TC_SKY, &font_inter_700_20, C_VALUE);
+        r->sky_sub = cell(r->box, TC_SKY, 0, SCR_W - 48 - TC_SKY, &font_inter_400_14, C_SUB);
+        r->note = cell(r->box, TC_CAT, 0, SCR_W - 48 - TC_CAT, &font_inter_400_14, C_STALE);
+    }
+}
+
+void ui_show_taf(const taf_view_t *v, const char *source, const char *clock, const char *date,
+                 ui_pager_t pg)
+{
+    if (!TF.f.scr) build_taf();
+    frame_set(&TF.f, source, v->issued, clock, date, pg);
+    for (int i = 0; i < TAF_ROWS; i++) {
+        taf_row_ui_t *r = &TF.rows[i];
+        if (i >= v->n) {
+            lv_obj_add_flag(r->box, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        const taf_row_t *d = &v->rows[i];
+        lv_obj_remove_flag(r->box, LV_OBJ_FLAG_HIDDEN);
+        bool note = d->note[0] != 0;
+        int h = note ? T_ROW_NOTE_H : T_ROW_H;
+        int top = (h - (note ? 68 : 44)) / 2;
+        lv_obj_set_height(r->box, h);
+        lv_obj_set_y(r->from, top);
+        lv_obj_set_y(r->to, top + 26);
+        lv_obj_set_pos(r->chip, TC_CAT, top + 8);
+        lv_obj_set_y(r->wind, top);
+        lv_obj_set_y(r->wind_sub, top + 26);
+        lv_obj_set_y(r->vis, top);
+        lv_obj_set_y(r->vis_sub, top + 26);
+        lv_obj_set_y(r->sky, top);
+        lv_obj_set_y(r->sky_sub, top + 26);
+        lv_obj_set_y(r->note, top + 50);
+        set_text(r->from, d->from);
+        set_text(r->to, d->to);
+        lv_obj_set_style_bg_color(r->chip, lv_color_hex(cat_color(d->cat)), 0);
+        set_text(r->chip_l, d->cat_code ? d->cat_code : "---");
+        set_text(r->wind, d->wind);
+        set_text(r->wind_sub, d->wind_sub);
+        set_text(r->vis, d->vis);
+        set_text(r->vis_sub, d->vis_sub);
+        set_text(r->sky, d->sky);
+        set_text(r->sky_sub, d->sky_sub);
+        set_text(r->note, d->note);
+        if (note) lv_obj_remove_flag(r->note, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_add_flag(r->note, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (lv_screen_active() != TF.f.scr) lv_screen_load(TF.f.scr);
+}
+
+/* Daylight: arc 752x150 at y 72, four tiles below. */
+#define ARC_W 752
+#define ARC_H 150
+#define ARC_BASE 128
+#define ARC_X0 156
+#define ARC_X1 596
+#define ARC_CTRL_Y (-20)
+#define ARC_TWI 23
+
+static struct {
+    frame_t f;
+    lv_obj_t *arc;
+    tile_t tiles[4];
+    sun_view_t v;
+} SN;
+
+static void arc_point(float t, float ox, float oy, float *x, float *y)
+{
+    float u = 1 - t;
+    *x = ox + u * u * ARC_X0 + 2 * u * t * ((ARC_X0 + ARC_X1) / 2.0f) + t * t * ARC_X1;
+    *y = oy + u * u * ARC_BASE + 2 * u * t * ARC_CTRL_Y + t * t * ARC_BASE;
+}
+
+static void draw_text(lv_layer_t *layer, const char *txt, int cx, int y, uint32_t color, const lv_font_t *font)
+{
+    lv_draw_label_dsc_t d;
+    lv_draw_label_dsc_init(&d);
+    d.color = lv_color_hex(color);
+    d.font = font;
+    d.text = txt;
+    d.align = LV_TEXT_ALIGN_CENTER;
+    lv_area_t a = { cx - 60, y, cx + 60, y + 18 };
+    lv_draw_label(layer, &d, &a);
+}
+
+static void sun_arc_draw(lv_event_t *e)
+{
+    lv_obj_t *obj = lv_event_get_target(e);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_area_t a;
+    lv_obj_get_coords(obj, &a);
+    const float ox = a.x1, oy = a.y1;
+    const sun_view_t *v = &SN.v;
+
+    lv_draw_line_dsc_t ln;
+    lv_draw_line_dsc_init(&ln);
+    ln.color = lv_color_hex(C_RING);
+    ln.width = 2;
+    ln.p1.x = ox; ln.p1.y = oy + ARC_BASE;
+    ln.p2.x = ox + ARC_W; ln.p2.y = oy + ARC_BASE;
+    lv_draw_line(layer, &ln);
+
+    /* Civil twilight on either side of the day */
+    ln.color = lv_color_hex(0x92400E);
+    ln.width = 6;
+    ln.round_start = ln.round_end = 1;
+    ln.p1.x = ox + ARC_X0 - ARC_TWI; ln.p2.x = ox + ARC_X0;
+    lv_draw_line(layer, &ln);
+    ln.p1.x = ox + ARC_X1; ln.p2.x = ox + ARC_X1 + ARC_TWI;
+    lv_draw_line(layer, &ln);
+
+    ln.color = lv_color_hex(v->day ? C_STALE : C_RING);
+    ln.width = 4;
+    const int seg = 32;
+    for (int i = 0; i < seg; i++) {
+        float x0, y0, x1, y1;
+        arc_point((float)i / seg, ox, oy, &x0, &y0);
+        arc_point((float)(i + 1) / seg, ox, oy, &x1, &y1);
+        ln.p1.x = x0; ln.p1.y = y0;
+        ln.p2.x = x1; ln.p2.y = y1;
+        lv_draw_line(layer, &ln);
+    }
+
+    draw_text(layer, v->rise_label, (int)ox + ARC_X0, (int)oy + ARC_BASE + 4, C_LABEL, &font_inter_400_14);
+    draw_text(layer, v->set_label, (int)ox + ARC_X1, (int)oy + ARC_BASE + 4, C_LABEL, &font_inter_400_14);
+
+    if (v->day) {
+        float sx, sy;
+        arc_point(v->sun_pos, ox, oy, &sx, &sy);
+        lv_draw_rect_dsc_t r;
+        lv_draw_rect_dsc_init(&r);
+        r.bg_color = lv_color_hex(C_STALE);
+        r.bg_opa = LV_OPA_COVER;
+        r.radius = LV_RADIUS_CIRCLE;
+        lv_area_t c = { (int)sx - 14, (int)sy - 14, (int)sx + 14, (int)sy + 14 };
+        lv_draw_rect(layer, &r, &c);
+        draw_text(layer, v->now_label, (int)sx, (int)sy - 38, C_VALUE, &font_inter_600_13);
+    }
+}
+
+static void build_sun(void)
+{
+    frame_build(&SN.f, "Daylight");
+    SN.arc = box(SN.f.scr);
+    lv_obj_set_pos(SN.arc, 24, 72);
+    lv_obj_set_size(SN.arc, ARC_W, ARC_H);
+    lv_obj_add_event_cb(SN.arc, sun_arc_draw, LV_EVENT_DRAW_MAIN, NULL);
+
+    static const char *titles[4] = { "FIRST LIGHT", "SUNRISE", "SUNSET", "LAST LIGHT" };
+    const int tw = (SCR_W - 2 * TILE_PAD - 3 * TILE_GAP) / 4;
+    for (int i = 0; i < 4; i++) {
+        tile_t *t = &SN.tiles[i];
+        t->box = box(SN.f.scr);
+        lv_obj_set_pos(t->box, TILE_PAD + i * (tw + TILE_GAP), 72 + ARC_H + TILE_PAD);
+        lv_obj_set_size(t->box, tw, BODY_H - 72 - ARC_H - 2 * TILE_PAD);
+        lv_obj_set_style_bg_color(t->box, lv_color_hex(C_TILE), 0);
+        lv_obj_set_style_bg_opa(t->box, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(t->box, 1, 0);
+        lv_obj_set_style_radius(t->box, 12, 0);
+        lv_obj_set_style_pad_all(t->box, 16, 0);
+        lv_obj_set_flex_flow(t->box, LV_FLEX_FLOW_COLUMN);
+        t->label = label(t->box, &font_inter_600_13, C_LABEL);
+        lv_obj_set_style_text_letter_space(t->label, 1, 0);
+        lv_label_set_text(t->label, titles[i]);
+        spacer(t->box);
+        t->value = label(t->box, &font_inter_700_36, C_VALUE);
+        t->sub = label(t->box, &font_inter_400_15, C_SUB);
+        lv_obj_set_size(t->sub, LV_PCT(100), 40);
+        lv_label_set_long_mode(t->sub, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_text_line_space(t->sub, 2, 0);
+        lv_obj_set_style_margin_top(t->sub, 4, 0);
+    }
+}
+
+void ui_show_sun(const sun_view_t *v, const char *place, const char *clock, const char *date,
+                 ui_pager_t pg)
+{
+    if (!SN.f.scr) build_sun();
+    SN.v = *v;
+    frame_set(&SN.f, place, v->daylight, clock, date, pg);
+    for (int i = 0; i < 4; i++) {
+        tile_t *t = &SN.tiles[i];
+        set_text(t->value, v->value[i]);
+        set_text(t->sub, v->sub[i]);
+        lv_obj_set_style_border_color(t->box, lv_color_hex(i == v->highlight ? C_STALE : C_TILE_LINE), 0);
+    }
+    lv_obj_invalidate(SN.arc);
+    if (lv_screen_active() != SN.f.scr) lv_screen_load(SN.f.scr);
 }
 
 /* ------------------------------------------------------------ no Wi-Fi screen */

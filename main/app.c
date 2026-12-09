@@ -22,6 +22,8 @@
 #include "freertos/task.h"
 #include "metar_json.h"
 #include "metar_view.h"
+#include "sun.h"
+#include "taf.h"
 #include "ui.h"
 
 static const char *TAG = "app";
@@ -46,7 +48,21 @@ static time_t s_last_try;
 static volatile bool s_dirty = true;
 static volatile bool s_in_hw_test;
 static volatile bool s_in_setup;
-static volatile bool s_req_setup, s_req_cancel, s_req_hw_test;
+static volatile bool s_req_setup, s_req_cancel, s_req_hw_test, s_req_tap;
+
+/* Rotating screens: main weather, forecast (if there is one), daylight. */
+enum { PAGE_MAIN, PAGE_TAF, PAGE_SUN };
+#define MAIN_SHOW_S   20
+#define EXTRA_SHOW_S  10
+#define PAUSE_S       120
+#define TAF_EVERY_S   (30 * 60)
+#define MAX_TAFS      2
+static int s_page = PAGE_MAIN;
+static time_t s_page_since;
+static time_t s_paused_until;
+static taf_t *s_tafs;          /* PSRAM */
+static int s_n_tafs;
+static time_t s_taf_try;
 static bool s_marked_valid;
 static bool s_pending;          /* first boot after an update, not yet proven */
 static uint32_t s_online_s;     /* seconds online this boot, for the rollback rule */
@@ -99,6 +115,41 @@ static void fetch(void)
     }
 }
 
+static void fetch_taf(void)
+{
+    char url[160];
+    build_url(url, sizeof url);
+    char *q = strstr(url, "/metar?");
+    if (!q) return;
+    char ids[64];
+    const char *idp = strstr(url, "ids=");
+    const char *end = idp ? strchr(idp, '&') : NULL;
+    if (!idp || !end) return;
+    snprintf(ids, sizeof ids, "%.*s", (int)(end - idp - 4), idp + 4);
+    snprintf(url, sizeof url, "https://aviationweather.gov/api/data/taf?ids=%s&format=json", ids);
+    if (net_https_get(url, s_http, HTTP_BUF) < 0) return;
+    int n = taf_parse_json(s_http, s_tafs, MAX_TAFS);
+    if (n < 0) {
+        ESP_LOGW(TAG, "unexpected TAF response: %.80s", s_http);
+        return;
+    }
+    s_n_tafs = n;
+    ESP_LOGI(TAG, "%d forecast(s)", n);
+}
+
+static const taf_t *current_taf(time_t now)
+{
+    const char *stations[SETTINGS_MAX_STATIONS];
+    int ns = 0;
+    for (int i = 0; i < SETTINGS_MAX_STATIONS; i++)
+        if (s_cfg.station[i][0]) stations[ns++] = s_cfg.station[i];
+    const taf_t *t = taf_pick(s_tafs, s_n_tafs, stations, ns, now);
+    if (!t) return NULL;
+    static taf_view_t probe;
+    taf_view_build(t, now, &probe);
+    return probe.n ? t : NULL;
+}
+
 /* ----------------------------------------------------------------- render */
 
 static const char *label_for(const char *icao)
@@ -106,6 +157,38 @@ static const char *label_for(const char *icao)
     for (int i = 0; i < SETTINGS_MAX_STATIONS; i++)
         if (!strcmp(s_cfg.station[i], icao)) return s_cfg.station_label[i];
     return "";
+}
+
+static ui_pager_t pager_for(int page, bool has_taf, time_t now)
+{
+    ui_pager_t pg = { .pages = has_taf ? 3 : 2, .paused = now < s_paused_until };
+    pg.page = page == PAGE_MAIN ? 0 : page == PAGE_TAF ? 1 : (has_taf ? 2 : 1);
+    return pg;
+}
+
+static void render_extra(int page, time_t now, const taf_t *taf, const char *clock)
+{
+    char d[24], date[48];
+    metar_format_date(now, d, sizeof d);
+    snprintf(date, sizeof date, "%s \xC2\xB7 %s", d, s_cfg.tz_label);
+    ui_pager_t pg = pager_for(page, taf != NULL, now);
+    if (page == PAGE_TAF && taf) {
+        static taf_view_t tv;
+        taf_view_build(taf, now, &tv);
+        char src[80];
+        const char *lbl = label_for(taf->icao);
+        if (!strcmp(taf->icao, s_cfg.home_icao))
+            snprintf(src, sizeof src, "%s (%s)", s_cfg.home_name, taf->icao);
+        else
+            snprintf(src, sizeof src, "%s (%s) for %s", lbl[0] ? lbl : taf->icao, taf->icao, s_cfg.home_name);
+        ui_show_taf(&tv, src, clock, date, pg);
+    } else {
+        sun_view_t sv;
+        sun_view_build(s_cfg.home_lat, s_cfg.home_lon, now, &sv);
+        char place[80];
+        snprintf(place, sizeof place, "%s (%s)", s_cfg.home_name, s_cfg.home_icao);
+        ui_show_sun(&sv, place, clock, date, pg);
+    }
 }
 
 static void render(time_t now)
@@ -130,12 +213,18 @@ static void render(time_t now)
             metar_format_clock(s_cur.obs_time, obs, sizeof obs);
             snprintf(last, sizeof last, "Last report was %s at %s.", v.cat_code, obs);
             ui_show_no_wifi(s_cfg.home_icao, clock, s_cfg.wifi_ssid, last);
-        } else {
-            ui_show_main(&v, online);
-            if (!s_marked_valid) {
-                esp_ota_mark_app_valid_cancel_rollback();
-                s_marked_valid = true;
-            }
+            return;
+        }
+        const taf_t *taf = current_taf(now);
+        if (s_page != PAGE_MAIN) {
+            render_extra(s_page, now, taf, clock);
+            return;
+        }
+        ui_main_set_pager(pager_for(PAGE_MAIN, taf != NULL, now));
+        ui_show_main(&v, online);
+        if (!s_marked_valid) {
+            esp_ota_mark_app_valid_cancel_rollback();
+            s_marked_valid = true;
         }
         return;
     }
@@ -165,6 +254,41 @@ static void exit_hw_test(void)
 static void open_setup(void) { s_req_setup = true; }
 static void cancel_setup(void) { s_req_cancel = true; }
 static void open_hw_test(void) { s_req_hw_test = true; }
+static void tapped(void) { s_req_tap = true; }
+
+/* Moves to the next screen when its time is up; a tap pauses (or resumes). Only while
+ * the weather is showing normally: other states stay on their own screen. */
+static void rotate(time_t now)
+{
+    bool normal = s_have && !s_in_setup && !s_in_hw_test &&
+                  (net_connected() || now - s_cur.obs_time <= METAR_STALE_MIN * 60);
+    if (s_req_tap) {
+        s_req_tap = false;
+        s_paused_until = now < s_paused_until ? 0 : now + PAUSE_S;
+        s_page_since = now;
+        s_dirty = true;
+    }
+    if (!normal) {
+        if (s_page != PAGE_MAIN) {
+            s_page = PAGE_MAIN;
+            s_dirty = true;
+        }
+        return;
+    }
+    if (now < s_paused_until) return;
+    if (s_paused_until) { /* pause just ended */
+        s_paused_until = 0;
+        s_page_since = now;
+        s_dirty = true;
+    }
+    int show = s_page == PAGE_MAIN ? MAIN_SHOW_S : EXTRA_SHOW_S;
+    if (now - s_page_since < show) return;
+    int next = s_page == PAGE_MAIN ? PAGE_TAF : s_page == PAGE_TAF ? PAGE_SUN : PAGE_MAIN;
+    if (next == PAGE_TAF && !current_taf(now)) next = PAGE_SUN;
+    s_page = next;
+    s_page_since = now;
+    s_dirty = true;
+}
 
 static void show_locked(void (*fn)(void *), void *arg)
 {
@@ -327,6 +451,10 @@ static void app_task(void *arg)
                 s_last_try = now;
                 fetch();
             }
+            if (s_have && (!s_taf_try || now - s_taf_try >= TAF_EVERY_S)) {
+                s_taf_try = now;
+                fetch_taf();
+            }
         }
 
         struct tm tm;
@@ -336,6 +464,7 @@ static void app_task(void *arg)
             last_online = online;
             s_dirty = true;
         }
+        rotate(now);
         /* Before the first report, refresh every second so connection status moves. */
         if (!s_have) s_dirty = true;
 
@@ -364,8 +493,9 @@ void app_start(void)
     tzset();
 
     s_http = heap_caps_malloc(HTTP_BUF, MALLOC_CAP_SPIRAM);
+    s_tafs = heap_caps_calloc(MAX_TAFS, sizeof(taf_t), MALLOC_CAP_SPIRAM);
     ui_callbacks_t cb = { .on_open_setup = open_setup, .on_cancel_setup = cancel_setup,
-                          .on_hw_test = open_hw_test };
+                          .on_hw_test = open_hw_test, .on_tap = tapped };
     ui_init(&cb);
 
     if (settings_has_wifi(&s_cfg)) net_connect(s_cfg.wifi_ssid, s_cfg.wifi_pass);

@@ -1,0 +1,200 @@
+[
+ {
+  "icaoId": "KADW",
+  "dbPopTime": "2026-12-08T22:40:00.000Z",
+  "bulletinTime": "2026-12-08T22:40:00.000Z",
+  "issueTime": "2026-12-08T22:40:00.000Z",
+  "validTimeFrom": 1796770800,
+  "validTimeTo": 1796882400,
+  "rawTAF": "TAF KADW 082240Z 0823/1006 31012G20KT 9999 FEW050 QNH3012INS FM091200 33008KT 9999 SCT040 FM091800 18006KT 8000 -RA BKN025 TEMPO 0920/0923 3200 RA BR OVC008 BECMG 1000/1001 16008KT 4800 RA BR OVC009",
+  "mostRecent": 1,
+  "remarks": "",
+  "lat": 38.82148,
+  "lon": -76.8654,
+  "elev": 87,
+  "prior": 6,
+  "name": "Andrews AFB",
+  "fcsts": [
+   {
+    "timeFrom": 1796770800,
+    "timeTo": 1796817600,
+    "timeBec": null,
+    "fcstChange": null,
+    "probability": null,
+    "wdir": 310,
+    "wspd": 12,
+    "wgst": 20,
+    "wshearHgt": null,
+    "wshearDir": null,
+    "wshearSpd": null,
+    "visib": "6+",
+    "altim": null,
+    "vertVis": null,
+    "wxString": null,
+    "notDecoded": null,
+    "clouds": [
+     {
+      "cover": "FEW",
+      "base": 5000,
+      "type": null
+     }
+    ],
+    "icgTurb": [],
+    "temp": []
+   },
+   {
+    "timeFrom": 1796817600,
+    "timeTo": 1796839200,
+    "timeBec": null,
+    "fcstChange": "FM",
+    "probability": null,
+    "wdir": 330,
+    "wspd": 8,
+    "wgst": null,
+    "wshearHgt": null,
+    "wshearDir": null,
+    "wshearSpd": null,
+    "visib": "6+",
+    "altim": null,
+    "vertVis": null,
+    "wxString": null,
+    "notDecoded": null,
+    "clouds": [
+     {
+      "cover": "SCT",
+      "base": 4000,
+      "type": null
+     }
+    ],
+    "icgTurb": [],
+    "temp": []
+   },
+   {
+    "timeFrom": 1796839200,
+    "timeTo": 1796860800,
+    "timeBec": null,
+    "fcstChange": "FM",
+    "probability": null,
+    "wdir": 180,
+    "wspd": 6,
+    "wgst": null,
+    "wshearHgt": null,
+    "wshearDir": null,
+    "wshearSpd": null,
+    "visib": "5",
+    "altim": null,
+    "vertVis": null,
+    "wxString": "-RA",
+    "notDecoded": null,
+    "clouds": [
+     {
+      "cover": "BKN",
+      "base": 2500,
+      "type": null
+     }
+    ],
+    "icgTurb": [],
+    "temp": []
+   },
+   {
+    "timeFrom": 1796846400,
+    "timeTo": 1796857200,
+    "timeBec": null,
+    "fcstChange": "TEMPO",
+    "probability": null,
+    "wdir": null,
+    "wspd": null,
+    "wgst": null,
+    "wshearHgt": null,
+    "wshearDir": null,
+    "wshearSpd": null,
+    "visib": "2",
+    "altim": null,
+    "vertVis": null,
+    "wxString": "RA BR",
+    "notDecoded": null,
+    "clouds": [
+     {
+      "cover": "OVC",
+      "base": 800,
+      "type": null
+     }
+    ],
+    "icgTurb": [],
+    "temp": []
+   },
+   {
+    "timeFrom": 1796860800,
+    "timeTo": 1796882400,
+    "timeBec": null,
+    "fcstChange": "BECMG",
+    "probability": null,
+    "wdir": 160,
+    "wspd": 8,
+    "wgst": null,
+    "wshearHgt": null,
+    "wshearDir": null,
+    "wshearSpd": null,
+    "visib": "3",
+    "altim": null,
+    "vertVis": null,
+    "wxString": "RA BR",
+    "notDecoded": null,
+    "clouds": [
+     {
+      "cover": "OVC",
+      "base": 900,
+      "type": null
+     }
+    ],
+    "icgTurb": [],
+    "temp": []
+   }
+  ]
+ },
+ {
+  "icaoId": "KDCA",
+  "dbPopTime": "2026-12-08T23:20:00.000Z",
+  "bulletinTime": "2026-12-08T23:20:00.000Z",
+  "issueTime": "2026-12-08T23:20:00.000Z",
+  "validTimeFrom": 1796770800,
+  "validTimeTo": 1796882400,
+  "rawTAF": "TAF KDCA 082320Z 0900/1006 20007KT P6SM FEW250",
+  "mostRecent": 1,
+  "remarks": "",
+  "lat": 38.82148,
+  "lon": -76.8654,
+  "elev": 87,
+  "prior": 6,
+  "name": "Washington/Reagan Natl",
+  "fcsts": [
+   {
+    "timeFrom": 1796770800,
+    "timeTo": 1796882400,
+    "timeBec": null,
+    "fcstChange": null,
+    "probability": null,
+    "wdir": 200,
+    "wspd": 7,
+    "wgst": null,
+    "wshearHgt": null,
+    "wshearDir": null,
+    "wshearSpd": null,
+    "visib": "6+",
+    "altim": null,
+    "vertVis": null,
+    "wxString": null,
+    "notDecoded": null,
+    "clouds": [
+     {
+      "cover": "FEW",
+      "base": 25000,
+      "type": null
+     }
+    ],
+    "icgTurb": [],
+    "temp": []
+   }
+  ]
+ }
+]

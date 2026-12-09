@@ -6,6 +6,8 @@
 #include "metar_view.h"
 #include "metar_json.h"
 #include "station.h"
+#include "taf.h"
+#include "sun.h"
 
 static int s_fail;
 
@@ -314,7 +316,119 @@ static void test_station(void)
     EXPECT_STR(icao[0], "KCGS");
 }
 
-int main(void)
+static char *slurp(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    rewind(f);
+    char *b = malloc(n + 1);
+    b[fread(b, 1, n, f)] = 0;
+    fclose(f);
+    return b;
+}
+
+static void test_taf(const char *path)
+{
+    char *json = slurp(path);
+    EXPECT_INT(json != NULL, 1);
+    if (!json) return;
+    static taf_t t[4];
+    int n = taf_parse_json(json, t, 4);
+    free(json);
+    EXPECT_INT(n, 2);
+    EXPECT_STR(t[0].icao, "KADW");
+    EXPECT_INT(t[0].n, 5);
+    EXPECT_INT(t[0].p[3].change, TAF_TEMPO);
+    EXPECT_INT(t[0].p[4].change, TAF_BECMG);
+    EXPECT_INT(t[0].issued, 1796769600); /* 2026-12-08 22:40Z */
+
+    const char *const pref[] = { "KADW", "KDCA" };
+    time_t now = 1796773620; /* Tue Dec 8, 6:47 PM EST */
+    const taf_t *p = taf_pick(t, n, pref, 2, now);
+    EXPECT_STR(p->icao, "KADW");
+    const char *const only_dca[] = { "KXXX", "KDCA" };
+    EXPECT_STR(taf_pick(t, n, only_dca, 2, now)->icao, "KDCA");
+    EXPECT_INT(taf_pick(t, n, pref, 2, 1796900000) == NULL, 1); /* all expired */
+
+    taf_view_t v;
+    taf_view_build(p, now, &v);
+    EXPECT_STR(v.issued, "Issued 5:40 PM");
+    EXPECT_INT(v.n, 4);
+    EXPECT_STR(v.rows[0].from, "Now");
+    EXPECT_STR(v.rows[0].to, "to 7 AM Wed");
+    EXPECT_STR(v.rows[0].cat_code, "VFR");
+    EXPECT_STR(v.rows[0].wind, "12 kt");
+    EXPECT_STR(v.rows[0].wind_sub, "From 310\xC2\xB0, gusts 20");
+    EXPECT_STR(v.rows[0].vis, "6+ mi");
+    EXPECT_STR(v.rows[0].sky, "Few 5,000");
+    EXPECT_STR(v.rows[0].note, "");
+    EXPECT_STR(v.rows[1].from, "7 AM");
+    EXPECT_STR(v.rows[1].sky, "Scattered 4,000");
+    EXPECT_STR(v.rows[2].from, "1 PM");
+    EXPECT_STR(v.rows[2].to, "to 7 PM Wed");
+    EXPECT_STR(v.rows[2].cat_code, "MVFR");
+    EXPECT_STR(v.rows[2].vis, "5 mi");
+    EXPECT_STR(v.rows[2].vis_sub, "Light rain");
+    EXPECT_STR(v.rows[2].sky, "Broken 2,500");
+    EXPECT_STR(v.rows[2].sky_sub, "Ceiling");
+    EXPECT_STR(v.rows[2].note, "At times 3\xE2\x80\x93" "6 PM: 2 mi, rain, mist, overcast 800 (IFR)");
+    EXPECT_STR(v.rows[3].cat_code, "IFR");
+    EXPECT_STR(v.rows[3].to, "to 1 AM Thu");
+
+    /* Later in the day the first two periods have ended. */
+    taf_view_build(p, 1796847000, &v); /* Wed 3:10 PM */
+    EXPECT_INT(v.n, 2);
+    EXPECT_STR(v.rows[0].from, "Now");
+    EXPECT_STR(v.rows[0].to, "to 7 PM");
+    EXPECT_STR(v.rows[0].cat_code, "MVFR");
+}
+
+static void near(time_t got, time_t want, const char *what)
+{
+    long d = (long)(got - want);
+    if (d < -90 || d > 90) {
+        fprintf(stderr, "%s off by %ld s\n", what, d);
+        s_fail++;
+    }
+}
+
+static void test_sun(void)
+{
+    /* KVKX, Wed Dec 9 2026. Reference from the NOAA solar calculator equations:
+     * civil dawn 6:44, sunrise 7:14, sunset 4:46, civil dusk 5:15 EST. */
+    const double lat = 38.7486, lon = -76.9559;
+    sun_times_t s = sun_times_for_day(lat, lon, 1796835600); /* 12:00 EST */
+    EXPECT_INT(s.ok, 1);
+    near(s.first_light, 1796816640, "first light");
+    near(s.sunrise, 1796818440, "sunrise");
+    near(s.sunset, 1796852760, "sunset");
+    near(s.last_light, 1796854500, "last light");
+    /* Same answer from early morning and late evening of that local day. */
+    sun_times_t a = sun_times_for_day(lat, lon, 1796835600 - 11 * 3600);
+    sun_times_t b = sun_times_for_day(lat, lon, 1796835600 + 11 * 3600);
+    EXPECT_INT(a.sunrise, s.sunrise);
+    EXPECT_INT(b.sunset, s.sunset);
+    /* Polar night */
+    EXPECT_INT(sun_times_for_day(80.0, 0.0, 1796835600).ok, 0);
+
+    sun_view_t v;
+    sun_view_build(lat, lon, 1796847000, &v); /* 3:10 PM */
+    EXPECT_INT(v.day, 1);
+    EXPECT_INT(v.highlight, 2); /* sunset is next */
+    EXPECT_STR(v.now_label, "Now 3:10 PM");
+    EXPECT_INT(v.sun_pos > 0.7f && v.sun_pos < 0.9f, 1);
+    EXPECT_STR(v.value[2], "4:46");
+    EXPECT_STR(v.sub[2], "PM. Position lights on");
+
+    sun_view_build(lat, lon, 1796856000, &v); /* 5:40 PM, after last light */
+    EXPECT_INT(v.day, 0);
+    EXPECT_INT(strncmp(v.daylight, "Tomorrow: ", 10), 0);
+    EXPECT_INT(v.highlight, 0);
+}
+
+int main(int argc, char **argv)
 {
     setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
     tzset();
@@ -323,6 +437,8 @@ int main(void)
     test_json();
     test_pick();
     test_station();
+    test_taf(argc > 1 ? argv[1] : "fixtures/taf_kadw_kdca.json");
+    test_sun();
     if (s_fail) {
         fprintf(stderr, "%d failures\n", s_fail);
         return 1;

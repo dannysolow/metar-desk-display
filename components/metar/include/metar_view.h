@@ -42,3 +42,5 @@ void metar_view_set_home(metar_view_t *v, const char *home_icao, const char *hom
 void metar_format_clock(time_t t, char *buf, int len);
 /* "Tue, Dec 8" for t in local time. */
 void metar_format_date(time_t t, char *buf, int len);
+/* "-RA BR" -> "light rain, mist". */
+void metar_wx_words(const char *wx, char *out, int len);
