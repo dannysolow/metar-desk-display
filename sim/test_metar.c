@@ -8,6 +8,7 @@
 #include "station.h"
 #include "taf.h"
 #include "sun.h"
+#include "greeting.h"
 
 static int s_fail;
 
@@ -394,6 +395,41 @@ static void near(time_t got, time_t want, const char *what)
     }
 }
 
+static greet_mood_t mood_of(const char *name)
+{
+    const fixture_t *f = fx(name);
+    metar_view_t v;
+    metar_view_build(&f->metar, f->now, "Eastern", &v);
+    return greeting_mood(&f->metar, v.cat, v.stale);
+}
+
+static void test_greeting(void)
+{
+    EXPECT_INT(mood_of("main_vfr_calm"), GREET_FAIR);
+    EXPECT_INT(mood_of("main_vfr"), GREET_WINDY);       /* gusts 20 */
+    EXPECT_INT(mood_of("main_mvfr"), GREET_MVFR);
+    EXPECT_INT(mood_of("main_ifr"), GREET_LOW);
+    EXPECT_INT(mood_of("main_lifr"), GREET_LOW);
+    EXPECT_INT(mood_of("main_stale"), GREET_NONE);
+    EXPECT_INT(mood_of("edge_very_old_snow"), GREET_NONE); /* stale beats snow */
+
+    metar_t ts = { .icao = "KADW", .has_wind = true, .wind_kt = 10, .wx = "TSRA" };
+    EXPECT_INT(greeting_mood(&ts, FLT_CAT_VFR, 0), GREET_STORM);
+    metar_t sn = { .icao = "KADW", .wx = "-SN" };
+    EXPECT_INT(greeting_mood(&sn, FLT_CAT_VFR, 0), GREET_SNOW);
+
+    const fixture_t *f = fx("main_vfr");
+    char a[96], b[96];
+    greeting_build(&f->metar, FLT_CAT_VFR, 0, "Matt", 3600 * 999, a, sizeof a);
+    EXPECT_STR(a, "Weather looks a bit choppy today, Captain Matt.");
+    greeting_build(&f->metar, FLT_CAT_VFR, 0, "Matt", 3600 * 999 + 3599, b, sizeof b);
+    EXPECT_STR(b, a);                                    /* same within the hour */
+    greeting_build(&f->metar, FLT_CAT_VFR, 0, "Matt", 3600 * 1000, b, sizeof b);
+    EXPECT_INT(strcmp(a, b) != 0, 1);                    /* changes next hour */
+    greeting_build(&f->metar, FLT_CAT_VFR, 0, "", 0, a, sizeof a);
+    EXPECT_STR(a, "");                                   /* no name, no line */
+}
+
 static void test_sun(void)
 {
     /* KVKX, Wed Dec 9 2026. Reference from the NOAA solar calculator equations:
@@ -439,6 +475,7 @@ int main(int argc, char **argv)
     test_station();
     test_taf(argc > 1 ? argv[1] : "fixtures/taf_kadw_kdca.json");
     test_sun();
+    test_greeting();
     if (s_fail) {
         fprintf(stderr, "%d failures\n", s_fail);
         return 1;

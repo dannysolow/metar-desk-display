@@ -30,7 +30,7 @@ From v0.0.5 on, you only do this once: the display installs later releases itsel
 2. Scan the QR code with the phone camera and join the **METAR-Setup-XXXX** network.
    The setup page should open by itself. If it doesn't, open **http://192.168.4.1**.
 3. Pick the home network (2.4 GHz only), type its password, check the airport code and
-   time zone, and tap **Save and restart display**.
+   time zone and pilot name (for the "Captain" greeting; blank turns it off), and tap **Save and restart display**.
 4. The display joins the network and looks up the airport before saving anything. Its
    screen shows progress and the result. The phone may drop off the setup network while
    the display joins yours; that's expected, so read the result on the display.
