@@ -3,6 +3,7 @@
 #include "bringup_ui.h"
 #include "stress_test.h"
 #include "board.h"
+#include "screen_preview.h"
 
 #include <stdio.h>
 #include "esp_app_desc.h"
@@ -71,6 +72,12 @@ static void start_cb(lv_event_t *e)
     } else {
         stress_test_start();
     }
+}
+
+static void preview_cb(lv_event_t *e)
+{
+    (void)e;
+    screen_preview_start(lv_screen_active());
 }
 
 static void pclk_cb(lv_event_t *e)
@@ -184,6 +191,10 @@ void bringup_ui_create(lv_display_t *disp)
     lv_obj_set_flex_grow(b2, 1);
     lv_obj_set_style_text_font(s_pclk_label, &lv_font_montserrat_14, 0);
     lv_label_set_text(s_pclk_label, "Clock drop during writes: ON");
+    lv_obj_t *preview_label;
+    lv_obj_t *b3 = make_button(row, 0x1D4ED8, preview_cb, &preview_label);
+    lv_obj_set_flex_grow(b3, 1);
+    lv_label_set_text(preview_label, "Preview screens");
 
     lv_obj_t *sq = lv_obj_create(scr);
     lv_obj_remove_style_all(sq);
