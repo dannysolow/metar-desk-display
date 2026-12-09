@@ -51,6 +51,8 @@ static const struct { const char *label, *tz; } k_zones[] = {
 
 typedef struct {
     char ssid[33], pass[65], apt[8];
+    char pilot[24];
+    bool has_pilot; /* false: keep the saved name (older page, or too long) */
     int tz;
 } request_t;
 
@@ -260,6 +262,7 @@ static void check_and_save(const request_t *rq)
     int tz = rq->tz >= 0 && rq->tz < N_ZONES ? rq->tz : 0;
     snprintf(s.tz, sizeof s.tz, "%s", k_zones[tz].tz);
     snprintf(s.tz_label, sizeof s.tz_label, "%s", k_zones[tz].label);
+    if (rq->has_pilot) snprintf(s.pilot, sizeof s.pilot, "%s", rq->pilot);
 
     if (!settings_save(&s)) {
         set_status(PORTAL_FAILED, "Couldn't save the settings. Try again.");
@@ -332,6 +335,7 @@ static esp_err_t h_info(httpd_req_t *req)
     int tz = 0;
     for (int i = 0; i < N_ZONES; i++) if (!strcmp(cfg.tz, k_zones[i].tz)) tz = i;
     cJSON_AddNumberToObject(j, "tz", tz);
+    cJSON_AddStringToObject(j, "pilot", cfg.pilot);
     return send_json(req, j);
 }
 
@@ -387,7 +391,7 @@ static bool form_get(const char *body, const char *key, char *out, size_t len)
 static esp_err_t h_save(httpd_req_t *req)
 {
     hit();
-    char body[512];
+    char body[640];
     if (req->content_len >= sizeof body) {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Too long");
         return ESP_OK;
@@ -411,6 +415,21 @@ static esp_err_t h_save(httpd_req_t *req)
     ok = ok && form_get(body, "apt", rq.apt, sizeof rq.apt);
     form_get(body, "tz", tz, sizeof tz);
     rq.tz = atoi(tz);
+    rq.has_pilot = form_get(body, "pilot", rq.pilot, sizeof rq.pilot);
+    if (rq.has_pilot) {
+        /* The screen font is ASCII only; keep letters, spaces and . ' - */
+        size_t o = 0;
+        for (size_t i = 0; rq.pilot[i]; i++) {
+            char c = rq.pilot[i];
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == ' ' || c == '.' ||
+                c == '\'' || c == '-')
+                rq.pilot[o++] = c;
+        }
+        while (o && rq.pilot[o - 1] == ' ') o--;
+        rq.pilot[o] = 0;
+        size_t lead = strspn(rq.pilot, " ");
+        memmove(rq.pilot, rq.pilot + lead, o - lead + 1);
+    }
     size_t al = strlen(rq.apt);
     for (size_t i = 0; i < al; i++) {
         char c = rq.apt[i];

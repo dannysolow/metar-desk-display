@@ -64,6 +64,10 @@
       <option value="6">Hawaii</option>
     </select>
 
+    <label for="pilot">Pilot's name</label>
+    <input id="pilot" maxlength="20" placeholder="Matt" autocapitalize="words" autocorrect="off" spellcheck="false">
+    <div class="small">The main screen says hello as "Captain" plus this name. Leave it blank to turn that off.</div>
+
     <button class="primary" id="save" type="submit">Save and restart display</button>
   </form>
   <div id="msg"></div>
@@ -92,6 +96,7 @@ function fill(info) {
   }
   if (!$("apt").value) $("apt").value = info.home || "";
   if (info.tz !== undefined) $("tz").value = String(info.tz);
+  if (info.pilot !== undefined && !$("pilot").dataset.set) { $("pilot").value = info.pilot; $("pilot").dataset.set = "1"; }
   changed();
 }
 
@@ -151,7 +156,7 @@ $("f").addEventListener("submit", async e => {
   if (pass && pass.length < 8) return show("Wi-Fi passwords are at least 8 characters.", "err");
   $("save").disabled = true;
   show("Sending…");
-  const body = new URLSearchParams({ ssid, pass, apt, tz: $("tz").value });
+  const body = new URLSearchParams({ ssid, pass, apt, tz: $("tz").value, pilot: $("pilot").value.trim() });
   try {
     const r = await fetch("/save", { method: "POST", body });
     if (!r.ok) throw new Error(await r.text());

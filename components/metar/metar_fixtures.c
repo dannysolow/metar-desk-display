@@ -36,6 +36,17 @@ int fixtures_all(const fixture_t **out)
             .cat = FLT_CAT_VFR } };
 
     f = &k_fx[n++];
+    *f = (fixture_t){ .name = "main_vfr_calm", .now = fx_utc(2026, 12, 8, 17, 10),
+        .metar = { .icao = "KADW", .name = "Andrews AFB, MD",
+            .obs_time = fx_utc(2026, 12, 8, 16, 55),
+            .has_temp = true, .temp_c = 9, .has_dewp = true, .dewp_c = -3,
+            .has_wind = true, .wind_dir_deg = 200, .wind_kt = 5,
+            .has_visib = true, .visib_sm = 10, .visib_plus = true,
+            .has_altim = true, .altim_hpa = 1022.0f,
+            .n_clouds = 1, .clouds = { CLOUD("FEW", 25000) },
+            .raw = "KADW 081655Z AUTO 20005KT 10SM FEW250 09/M03 A3018 RMK AO2" } };
+
+    f = &k_fx[n++];
     *f = (fixture_t){ .name = "main_mvfr", .now = fx_utc(2026, 12, 8, 15, 4),
         .metar = { .icao = "KADW", .name = "Andrews AFB, MD",
             .obs_time = fx_utc(2026, 12, 8, 14, 55),
