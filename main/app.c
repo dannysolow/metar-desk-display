@@ -277,6 +277,8 @@ static void rotate(time_t now)
         s_dirty = true;
     }
     if (!normal) {
+        /* Restart the clock too, so main gets its full time once weather shows. */
+        s_page_since = now;
         if (s_page != PAGE_MAIN) {
             s_page = PAGE_MAIN;
             s_dirty = true;
