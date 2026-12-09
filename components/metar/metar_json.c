@@ -54,6 +54,12 @@ static bool parse_one(const cJSON *r, metar_t *m)
 
     copy_str(m->name, sizeof m->name, cJSON_GetObjectItemCaseSensitive(r, "name"));
     tidy_name(m->name);
+    const cJSON *lat = cJSON_GetObjectItemCaseSensitive(r, "lat");
+    const cJSON *lon = cJSON_GetObjectItemCaseSensitive(r, "lon");
+    if (cJSON_IsNumber(lat) && cJSON_IsNumber(lon)) {
+        m->lat = lat->valuedouble;
+        m->lon = lon->valuedouble;
+    }
 
     m->has_temp = get_num(r, "temp", &m->temp_c);
     m->has_dewp = get_num(r, "dewp", &m->dewp_c);

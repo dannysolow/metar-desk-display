@@ -103,6 +103,12 @@ static void clicked_cancel_setup(lv_event_t *e)
     if (s_cb.on_cancel_setup) s_cb.on_cancel_setup();
 }
 
+static void clicked_hw_test(lv_event_t *e)
+{
+    (void)e;
+    if (s_cb.on_hw_test) s_cb.on_hw_test();
+}
+
 static lv_obj_t *button(lv_obj_t *parent, const char *text, bool filled, int h, lv_event_cb_t cb)
 {
     lv_obj_t *b = lv_button_create(parent);
@@ -428,7 +434,7 @@ void ui_show_no_wifi(const char *icao, const char *time, const char *ssid, const
 /* -------------------------------------------------------------- setup screen */
 
 static struct {
-    lv_obj_t *scr, *qr, *net;
+    lv_obj_t *scr, *qr, *net, *status;
 } S;
 
 static void build_setup(void)
@@ -499,7 +505,27 @@ static void build_setup(void)
     lv_obj_set_width(S.net, LV_PCT(100));
     lv_obj_set_style_text_line_space(S.net, 6, 0);
 
-    button(right, "Cancel", false, 48, clicked_cancel_setup);
+    S.status = label(right, &font_inter_600_18, C_MVFR);
+    lv_obj_set_width(S.status, LV_PCT(100));
+    lv_obj_add_flag(S.status, LV_OBJ_FLAG_HIDDEN);
+
+    lv_obj_t *btns = box(right);
+    lv_obj_set_size(btns, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(btns, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(btns, 12, 0);
+    button(btns, "Cancel", false, 48, clicked_cancel_setup);
+    button(btns, "Hardware test", false, 48, clicked_hw_test);
+}
+
+void ui_setup_status(const char *text)
+{
+    if (!S.scr) return;
+    if (text && text[0]) {
+        set_text(S.status, text);
+        lv_obj_remove_flag(S.status, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(S.status, LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 void ui_show_setup(const char *qr_payload, const char *ap_ssid, const char *ap_pass, const char *url)
