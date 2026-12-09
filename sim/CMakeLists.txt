@@ -1,0 +1,36 @@
+# Desktop simulator: renders every screen with fixture METARs to PNG files, and
+# runs the METAR formatting unit tests. No SDL or display needed.
+#   cmake -S sim -B build-sim && cmake --build build-sim && ctest --test-dir build-sim
+#   build-sim/render_screens out/       # writes out/*.png
+cmake_minimum_required(VERSION 3.16)
+project(metar_sim C)
+set(CMAKE_C_STANDARD 11)
+
+set(ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
+set(LVGL_DIR ${ROOT}/components/lvgl)
+
+file(GLOB_RECURSE LVGL_SRC ${LVGL_DIR}/src/*.c)
+add_library(lvgl STATIC ${LVGL_SRC})
+target_include_directories(lvgl PUBLIC ${LVGL_DIR} ${CMAKE_CURRENT_LIST_DIR})
+target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
+target_compile_options(lvgl PRIVATE -w)
+
+add_library(metar STATIC ${ROOT}/components/metar/metar.c ${ROOT}/components/metar/metar_view.c
+    ${ROOT}/components/metar/metar_fixtures.c)
+target_include_directories(metar PUBLIC ${ROOT}/components/metar/include)
+target_link_libraries(metar PUBLIC m)
+target_compile_options(metar PRIVATE -Wall -Wextra -Werror)
+
+file(GLOB UI_FONTS ${ROOT}/components/ui/fonts/*.c)
+add_library(ui STATIC ${ROOT}/components/ui/ui.c ${UI_FONTS})
+target_include_directories(ui PUBLIC ${ROOT}/components/ui/include)
+target_link_libraries(ui PUBLIC lvgl metar)
+set_source_files_properties(${ROOT}/components/ui/ui.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-Wno-unused-parameter")
+
+add_executable(render_screens render_screens.c)
+target_link_libraries(render_screens ui)
+
+enable_testing()
+add_executable(test_metar test_metar.c)
+target_link_libraries(test_metar metar)
+add_test(NAME metar COMMAND test_metar)

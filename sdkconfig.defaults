@@ -54,3 +54,5 @@ CONFIG_LV_USE_LOG=y
 CONFIG_LV_LOG_LEVEL_WARN=y
 CONFIG_LV_USE_SYSMON=n
 CONFIG_LV_BUILD_EXAMPLES=n
+# Break lines only at spaces and dashes, so "4,500 ft" and "6:35 PM" stay whole.
+CONFIG_LV_TXT_BREAK_CHARS=" -_)]}"

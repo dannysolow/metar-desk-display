@@ -21,7 +21,15 @@
 
 static const char *TAG = "stress";
 
-stress_stats_t g_stress = { .pclk_drop = true, .min_free_internal = UINT32_MAX };
+stress_stats_t g_stress = {
+    .pclk_drop = false,
+    .do_flash = true, .do_nvs = true, .do_scan = true, .do_hotspot = true, .do_psram = true,
+    .phase = "Idle",
+    .min_free_internal = UINT32_MAX,
+};
+
+/* Gap between steps, so a stutter on screen lines up with exactly one step. */
+#define STEP_GAP_MS 1500
 
 #define FLASH_CHUNK (64 * 1024)
 #define PSRAM_COPY_BYTES (512 * 1024)
@@ -77,10 +85,10 @@ static void nvs_cycle(void)
     g_stress.nvs_commits++;
 }
 
-static void wifi_cycle(uint32_t loop)
+static void hotspot_cycle(uint32_t loop)
 {
-    /* Every 4th loop, run the setup hotspot for a while (beacons + AP traffic). */
-    if (loop % 4 == 0) {
+    /* Alternate: hotspot on for one loop, off for the next. */
+    if (loop % 2 == 0) {
         wifi_config_t ap = {
             .ap = {
                 .ssid = "METAR-Display-Test",
@@ -93,10 +101,13 @@ static void wifi_cycle(uint32_t loop)
         esp_wifi_set_mode(WIFI_MODE_APSTA);
         esp_wifi_set_config(WIFI_IF_AP, &ap);
         g_stress.ap_toggles++;
-    } else if (loop % 4 == 2) {
+    } else {
         esp_wifi_set_mode(WIFI_MODE_STA);
     }
+}
 
+static void scan_cycle(void)
+{
     wifi_scan_config_t scan = { .show_hidden = true };
     if (esp_wifi_scan_start(&scan, true) == ESP_OK) {
         uint16_t n = 0;
@@ -113,6 +124,15 @@ static void psram_cycle(uint8_t *a, uint8_t *b)
         memcpy(a, b, PSRAM_COPY_BYTES);
     }
     g_stress.psram_copies_mb += 4;
+}
+
+/* Show the step name, then wait so the previous step's effect has settled. */
+static void step(const char *name)
+{
+    g_stress.phase = "Pause";
+    vTaskDelay(pdMS_TO_TICKS(STEP_GAP_MS));
+    g_stress.phase = name;
+    ESP_LOGI(TAG, "%s", name);
 }
 
 static void stress_task(void *arg)
@@ -133,19 +153,36 @@ static void stress_task(void *arg)
     int64_t start = esp_timer_get_time();
     uint32_t offset = 0;
     for (uint32_t loop = 0; g_stress.running; loop++) {
-        flash_cycle(spare, wbuf, rbuf, &offset);
-        nvs_cycle();
-        wifi_cycle(loop);
-        psram_cycle(pa, pb);
+        if (g_stress.do_flash) {
+            step("Flash: erase + write 64 KB");
+            flash_cycle(spare, wbuf, rbuf, &offset);
+        }
+        if (g_stress.running && g_stress.do_nvs) {
+            step("NVS: write + commit");
+            nvs_cycle();
+        }
+        if (g_stress.running && g_stress.do_scan) {
+            step("Wi-Fi: scanning networks");
+            scan_cycle();
+        }
+        if (g_stress.running && g_stress.do_hotspot) {
+            step(loop % 2 == 0 ? "Wi-Fi: hotspot ON" : "Wi-Fi: hotspot OFF");
+            hotspot_cycle(loop);
+        }
+        if (g_stress.running && g_stress.do_psram) {
+            step("PSRAM: copying 4 MB");
+            psram_cycle(pa, pb);
+        }
+        step("Pause");
 
         uint32_t free_int = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
         if (free_int < g_stress.min_free_internal) g_stress.min_free_internal = free_int;
         g_stress.elapsed_s = (uint32_t)((esp_timer_get_time() - start) / 1000000);
         if (g_stress.elapsed_s >= STRESS_DURATION_S) break;
-        vTaskDelay(pdMS_TO_TICKS(20));
     }
 
 done:
+    g_stress.phase = "Idle";
     esp_wifi_set_mode(WIFI_MODE_STA);
     heap_caps_free(wbuf);
     heap_caps_free(rbuf);

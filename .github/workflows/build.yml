@@ -9,6 +9,23 @@ permissions:
   contents: write
 
 jobs:
+  simulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build, test, render screens
+        run: |
+          cmake -S sim -B build-sim
+          cmake --build build-sim -j
+          ctest --test-dir build-sim --output-on-failure
+          build-sim/render_screens screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens/*.png
+
   firmware:
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.6
@@ -63,5 +80,5 @@ jobs:
             build/metar-desk-display.bin
             build/metar-desk-display-full.bin
           body: |
-            **First-time flash:** `metar-desk-display-full.bin` at address `0x0` (see docs/flashing.md).
+            **First-time flash:** `metar-desk-display-full.bin` at address `0x0`. Use Chrome or Edge, hold BOOT while plugging into the port marked **USB** (not UART). Steps: docs/flashing.md.
             **OTA image:** `metar-desk-display.bin` (the display downloads this itself once OTA lands).

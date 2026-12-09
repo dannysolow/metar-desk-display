@@ -6,6 +6,8 @@
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "esp_ota_ops.h"
+#include <stdlib.h>
+#include <time.h>
 #include "nvs_flash.h"
 
 static const char *TAG = "main";
@@ -20,6 +22,10 @@ void app_main(void)
         err = nvs_flash_init();
     }
     ESP_ERROR_CHECK(err);
+
+    /* US Eastern with DST rules. Becomes a setting in M3. */
+    setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
+    tzset();
 
     lv_display_t *disp = NULL;
     ESP_ERROR_CHECK(board_init(&disp));
