@@ -15,9 +15,13 @@ target_include_directories(lvgl PUBLIC ${LVGL_DIR} ${CMAKE_CURRENT_LIST_DIR})
 target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
 target_compile_options(lvgl PRIVATE -w)
 
+add_library(cjson STATIC ${ROOT}/third_party/cJSON/cJSON.c)
+target_include_directories(cjson PUBLIC ${ROOT}/third_party/cJSON)
+
 add_library(metar STATIC ${ROOT}/components/metar/metar.c ${ROOT}/components/metar/metar_view.c
-    ${ROOT}/components/metar/metar_fixtures.c)
+    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/metar_fixtures.c)
 target_include_directories(metar PUBLIC ${ROOT}/components/metar/include)
+target_link_libraries(metar PRIVATE cjson)
 target_link_libraries(metar PUBLIC m)
 target_compile_options(metar PRIVATE -Wall -Wextra -Werror)
 

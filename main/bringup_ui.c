@@ -22,6 +22,8 @@
 #define C_STALE   0xFBBF24
 #define GRID_STEP 40
 
+static lv_obj_t *s_scr;
+static void (*s_on_exit)(void);
 static lv_obj_t *s_stats, *s_status, *s_btn_label, *s_touch_label, *s_phase;
 
 static void grid_draw_cb(lv_event_t *e)
@@ -72,6 +74,13 @@ static void start_cb(lv_event_t *e)
     } else {
         stress_test_start();
     }
+}
+
+static void exit_cb(lv_event_t *e)
+{
+    (void)e;
+    if (g_stress.running) stress_test_stop();
+    if (s_on_exit) s_on_exit();
 }
 
 static void preview_cb(lv_event_t *e)
@@ -164,9 +173,9 @@ static lv_obj_t *make_button(lv_obj_t *parent, uint32_t color, lv_event_cb_t cb,
     return btn;
 }
 
-void bringup_ui_create(lv_display_t *disp)
+static void build(void)
 {
-    lv_obj_t *scr = lv_display_get_screen_active(disp);
+    lv_obj_t *scr = s_scr = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(scr, lv_color_hex(C_BG), 0);
     lv_obj_set_style_text_color(scr, lv_color_hex(C_VALUE), 0);
     lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -234,6 +243,10 @@ void bringup_ui_create(lv_display_t *disp)
     lv_obj_t *b3 = make_button(row, 0x1D4ED8, preview_cb, &preview_label);
     lv_obj_set_flex_grow(b3, 1);
     lv_label_set_text(preview_label, "Preview screens");
+    lv_obj_t *exit_label;
+    lv_obj_t *b4 = make_button(row, 0x334155, exit_cb, &exit_label);
+    lv_obj_set_flex_grow(b4, 1);
+    lv_label_set_text(exit_label, "Exit");
 
     lv_obj_t *sq = lv_obj_create(scr);
     lv_obj_remove_style_all(sq);
@@ -253,4 +266,11 @@ void bringup_ui_create(lv_display_t *disp)
 
     stats_timer_cb(NULL);
     lv_timer_create(stats_timer_cb, 500, NULL);
+}
+
+void bringup_ui_show(void (*on_exit)(void))
+{
+    s_on_exit = on_exit;
+    if (!s_scr) build();
+    lv_screen_load(s_scr);
 }

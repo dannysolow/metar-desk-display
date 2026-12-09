@@ -15,14 +15,15 @@ static void show_step(int step)
     if (step < n) {
         metar_view_t v;
         metar_view_build(&fx[step].metar, fx[step].now, "Eastern", &v);
+        metar_view_set_home(&v, "KVKX", "Potomac Airfield", "Andrews");
         ui_show_main(&v, true);
     } else if (step == n) {
-        ui_show_no_wifi("KGAI", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");
+        ui_show_no_wifi("KVKX", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");
     } else if (step == n + 1) {
         ui_show_setup("WIFI:T:WPA;S:METAR-Setup-4F2A;P:kite-7342;;", "METAR-Setup-4F2A",
                       "kite-7342", "http://192.168.4.1");
     } else if (step == n + 2) {
-        ui_show_message("Getting weather for KGAI", "Connected to HomeNetwork. This takes a few seconds.");
+        ui_show_message("Getting weather for KVKX", "Connected to HomeNetwork. This takes a few seconds.");
     } else {
         lv_timer_delete(s_timer);
         s_timer = NULL;
@@ -39,11 +40,6 @@ static void tick(lv_timer_t *t)
 void screen_preview_start(lv_obj_t *back)
 {
     if (s_timer) return;
-    static bool inited;
-    if (!inited) {
-        ui_init(NULL); /* buttons do nothing during the preview */
-        inited = true;
-    }
     s_back = back;
     s_step = 0;
     show_step(0);

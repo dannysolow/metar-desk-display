@@ -22,5 +22,5 @@ void ui_show_no_wifi(const char *icao, const char *time, const char *ssid, const
 /* qr_payload: e.g. "WIFI:T:WPA;S:METAR-Setup-4F2A;P:abcd1234;;" */
 void ui_show_setup(const char *qr_payload, const char *ap_ssid, const char *ap_pass, const char *url);
 
-/* Plain centred message, e.g. first boot "Getting weather for KGAI". */
+/* Plain centred message, e.g. first boot "Getting weather for KVKX". */
 void ui_show_message(const char *title, const char *body);

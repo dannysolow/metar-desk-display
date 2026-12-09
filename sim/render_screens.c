@@ -83,18 +83,19 @@ int main(int argc, char **argv)
     for (int i = 0; i < n; i++) {
         metar_view_t v;
         metar_view_build(&fx[i].metar, fx[i].now, "Eastern", &v);
+        metar_view_set_home(&v, "KVKX", "Potomac Airfield", "Andrews");
         ui_show_main(&v, true);
         render(disp, dir, fx[i].name);
     }
 
-    ui_show_no_wifi("KGAI", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");
+    ui_show_no_wifi("KVKX", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");
     render(disp, dir, "no_wifi");
 
     ui_show_setup("WIFI:T:WPA;S:METAR-Setup-4F2A;P:kite-7342;;", "METAR-Setup-4F2A", "kite-7342",
                   "http://192.168.4.1");
     render(disp, dir, "setup");
 
-    ui_show_message("Getting weather for KGAI", "Connected to HomeNetwork. This takes a few seconds.");
+    ui_show_message("Getting weather for KVKX", "Connected to HomeNetwork. This takes a few seconds.");
     render(disp, dir, "message_first_boot");
     return 0;
 }

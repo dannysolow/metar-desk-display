@@ -38,15 +38,7 @@ static TaskHandle_t s_task;
 
 void stress_test_init(void)
 {
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
-    esp_netif_create_default_wifi_sta();
-    esp_netif_create_default_wifi_ap();
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
-    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_start());
+    /* Wi-Fi is brought up by net_init(); nothing else to do. */
 }
 
 static void flash_cycle(const esp_partition_t *part, uint8_t *wbuf, uint8_t *rbuf, uint32_t *offset)
@@ -184,6 +176,7 @@ static void stress_task(void *arg)
 done:
     g_stress.phase = "Idle";
     esp_wifi_set_mode(WIFI_MODE_STA);
+    esp_wifi_connect(); /* back onto the home network, if one is set up */
     heap_caps_free(wbuf);
     heap_caps_free(rbuf);
     heap_caps_free(pa);

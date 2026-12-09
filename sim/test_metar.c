@@ -4,6 +4,7 @@
 
 #include "metar_fixtures.h"
 #include "metar_view.h"
+#include "metar_json.h"
 
 static int s_fail;
 
@@ -27,7 +28,7 @@ static int s_fail;
 
 static metar_t base(void)
 {
-    metar_t m = { .icao = "KGAI", .has_visib = true, .visib_sm = 10, .visib_plus = true };
+    metar_t m = { .icao = "KADW", .has_visib = true, .visib_sm = 10, .visib_plus = true };
     return m;
 }
 
@@ -78,7 +79,7 @@ static void test_categories(void)
     EXPECT_INT(metar_category(&m), FLT_CAT_IFR);
 
     /* nothing to go on */
-    metar_t empty = { .icao = "KGAI" };
+    metar_t empty = { .icao = "KADW" };
     EXPECT_INT(metar_compute_category(&empty), FLT_CAT_UNKNOWN);
 }
 
@@ -174,12 +175,110 @@ static void test_views(void)
     EXPECT_STR(v.wind_sub, "From 020\xC2\xB0, gusts 27");
 }
 
+/* Real responses from aviationweather.gov (Dec 9 2026), trimmed to the fields we read,
+ * plus hand-made cases for what the API sends in bad weather. */
+static const char *k_json =
+    "[{\"icaoId\":\"KADW\",\"obsTime\":1796777700,\"temp\":3.2,\"dewp\":-1.6,"
+    "\"wdir\":210,\"wspd\":4,\"visib\":\"10+\",\"altim\":1022.4,\"metarType\":\"METAR\","
+    "\"rawOb\":\"METAR KADW 090055Z AUTO 21004KT 10SM CLR 03/M02 A3019 RMK AO2 SLP233 T00321016 $\","
+    "\"name\":\"Andrews AFB, MD, US\",\"cover\":\"CLR\",\"clouds\":[],\"fltCat\":\"VFR\"},"
+    "{\"icaoId\":\"KDCA\",\"obsTime\":1796777520,\"temp\":6.7,\"dewp\":-0.6,\"wdir\":200,"
+    "\"wspd\":6,\"visib\":\"10+\",\"altim\":1022.1,"
+    "\"rawOb\":\"METAR KDCA 090052Z 20006KT 10SM FEW250 07/M01 A3020 RMK AO2 SLP226 T00671006\","
+    "\"name\":\"Washington/Reagan-National Arpt, VA, US\",\"cover\":\"FEW\","
+    "\"clouds\":[{\"cover\":\"FEW\",\"base\":25000}],\"fltCat\":\"VFR\"},"
+    "{\"icaoId\":\"KADW\",\"obsTime\":1796774100,\"temp\":5.1,\"dewp\":-2.7,\"wdir\":180,"
+    "\"wspd\":3,\"visib\":\"10+\",\"altim\":1022.4,\"rawOb\":\"METAR KADW 082355Z AUTO 18003KT 10SM CLR\","
+    "\"name\":\"Andrews AFB, MD, US\",\"cover\":\"CLR\",\"clouds\":[],\"fltCat\":\"VFR\"},"
+    "{\"icaoId\":\"KDCA\",\"obsTime\":1796770000,\"temp\":2,\"dewp\":1,\"wdir\":\"VRB\","
+    "\"wspd\":3,\"wgst\":null,\"visib\":\"1 1/2\",\"altim\":1009,\"wxString\":\"-RA BR\","
+    "\"rawOb\":\"SPECI KDCA 082246Z VRB03KT 1 1/2SM -RA BR BKN007 OVC012 02/01 A2980\","
+    "\"name\":\"Washington/Reagan-National Arpt, VA, US\",\"cover\":\"OVC\","
+    "\"clouds\":[{\"cover\":\"BKN\",\"base\":700},{\"cover\":\"OVC\",\"base\":1200}]},"
+    "{\"obsTime\":1796770000}]";
+
+static void test_json(void)
+{
+    metar_t r[8];
+    int n = metar_parse_json(k_json, r, 8);
+    EXPECT_INT(n, 4); /* last record has no icaoId and is skipped */
+
+    EXPECT_STR(r[0].icao, "KADW");
+    EXPECT_STR(r[0].name, "Andrews AFB, MD");
+    EXPECT_INT(r[0].obs_time, 1796777700);
+    EXPECT_INT(r[0].wind_dir_deg, 210);
+    EXPECT_INT(r[0].wind_kt, 4);
+    EXPECT_INT(r[0].visib_plus, 1);
+    EXPECT_INT(r[0].n_clouds, 1);
+    EXPECT_STR(r[0].clouds[0].cover, "CLR");
+    EXPECT_INT(r[0].cat, FLT_CAT_VFR);
+    EXPECT_STR(r[0].raw, "KADW 090055Z AUTO 21004KT 10SM CLR 03/M02 A3019 RMK AO2 SLP233 T00321016 $");
+
+    EXPECT_INT(r[1].clouds[0].base_ft, 25000);
+
+    /* bad-weather record */
+    EXPECT_INT(r[3].wind_dir_deg, METAR_WIND_VARIABLE);
+    EXPECT_INT(r[3].gust_kt, 0);
+    EXPECT_INT(r[3].visib_plus, 0);
+    EXPECT_INT((int)(r[3].visib_sm * 100), 150);
+    EXPECT_STR(r[3].wx, "-RA BR");
+    EXPECT_INT(r[3].cat, FLT_CAT_UNKNOWN);         /* no fltCat in the record ... */
+    EXPECT_INT(metar_category(&r[3]), FLT_CAT_IFR); /* ... so it's computed */
+    EXPECT_STR(r[3].raw, "KDCA 082246Z VRB03KT 1 1/2SM -RA BR BKN007 OVC012 02/01 A2980");
+
+    metar_view_t v;
+    metar_view_build(&r[0], 1796777700 + 10 * 60, "Eastern", &v);
+    metar_view_set_home(&v, "KVKX", "Potomac Airfield", "Andrews");
+    EXPECT_STR(v.icao, "KVKX");
+    EXPECT_STR(v.name, "Potomac Airfield");
+    EXPECT_STR(v.source, "Weather from Andrews (KADW)");
+    EXPECT_STR(v.alt, "30.19");
+    EXPECT_STR(v.temp, "3\xC2\xB0" "C");
+
+    metar_view_set_home(&v, "KVKX", "Potomac Airfield", "Andrews"); /* home == shown: no source line */
+    EXPECT_STR(v.source, "");
+
+    EXPECT_INT(metar_parse_json("{\"error\":\"bad\"}", r, 8), -1);
+    EXPECT_INT(metar_parse_json("not json", r, 8), -1);
+    EXPECT_INT(metar_parse_json("[]", r, 8), 0);
+}
+
+static void test_pick(void)
+{
+    metar_t r[8];
+    int n = metar_parse_json(k_json, r, 8);
+    const char *const pref[] = { "KADW", "KDCA" };
+
+    /* Andrews fresh: newest Andrews */
+    const metar_t *m = metar_pick(r, n, pref, 2, 1796777700 + 30 * 60, 90);
+    EXPECT_STR(m->icao, "KADW");
+    EXPECT_INT(m->obs_time, 1796777700);
+
+    /* Andrews 2 h old, Reagan also stale -> newest of either (Andrews) */
+    m = metar_pick(r, n, pref, 2, 1796777700 + 120 * 60, 90);
+    EXPECT_STR(m->icao, "KADW");
+
+    /* Only Reagan in the response -> Reagan */
+    metar_t only_dca[1] = { r[1] };
+    m = metar_pick(only_dca, 1, pref, 2, 1796777520 + 5 * 60, 90);
+    EXPECT_STR(m->icao, "KDCA");
+
+    /* Andrews stale but Reagan fresh -> Reagan */
+    metar_t mix[2] = { r[2], r[1] }; /* Andrews 23:55Z, Reagan 00:52Z */
+    m = metar_pick(mix, 2, pref, 2, 1796777520 + 60 * 60, 90);
+    EXPECT_STR(m->icao, "KDCA");
+
+    EXPECT_INT(metar_pick(r, 0, pref, 2, 0, 90) == NULL, 1);
+}
+
 int main(void)
 {
     setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
     tzset();
     test_categories();
     test_views();
+    test_json();
+    test_pick();
     if (s_fail) {
         fprintf(stderr, "%d failures\n", s_fail);
         return 1;
