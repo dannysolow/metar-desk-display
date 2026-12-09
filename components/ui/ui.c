@@ -824,7 +824,7 @@ void ui_show_no_wifi(const char *icao, const char *time, const char *ssid, const
 /* -------------------------------------------------------------- setup screen */
 
 static struct {
-    lv_obj_t *scr, *qr, *net, *status;
+    lv_obj_t *scr, *qr, *net, *status, *info;
 } S;
 
 static void build_setup(void)
@@ -854,6 +854,12 @@ static void build_setup(void)
 
     lv_obj_t *cap = label(left, &font_inter_400_14, C_LABEL);
     lv_label_set_text(cap, "Scan with your phone camera");
+
+    S.info = label(left, &font_mono_400_14, C_LABEL);
+    lv_obj_set_width(S.info, LV_PCT(100));
+    lv_obj_set_style_text_align(S.info, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_line_space(S.info, 4, 0);
+    lv_obj_set_style_margin_top(S.info, 12, 0);
 
     lv_obj_t *right = box(S.scr);
     lv_obj_set_flex_grow(right, 1);
@@ -905,6 +911,11 @@ static void build_setup(void)
     lv_obj_set_style_pad_column(btns, 12, 0);
     button(btns, "Cancel", false, 48, clicked_cancel_setup);
     button(btns, "Hardware test", false, 48, clicked_hw_test);
+}
+
+void ui_setup_info(const char *text)
+{
+    if (S.scr) set_text(S.info, text ? text : "");
 }
 
 void ui_setup_status(const char *text)

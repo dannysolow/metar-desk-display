@@ -44,5 +44,8 @@ void ui_show_setup(const char *qr_payload, const char *ap_ssid, const char *ap_p
 /* Progress line on the setup screen, e.g. "Checking Wi-Fi…". "" hides it. */
 void ui_setup_status(const char *text);
 
+/* Small diagnostics under the QR code (version, uptime, memory, last fetch). */
+void ui_setup_info(const char *text);
+
 /* Plain centred message, e.g. first boot "Getting weather for KVKX". */
 void ui_show_message(const char *title, const char *body);
