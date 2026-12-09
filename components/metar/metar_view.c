@@ -63,7 +63,7 @@ static const char *wx_lookup(const char *two)
 }
 
 /* "-RA BR" -> "light rain, mist". Unknown groups are skipped. */
-static void wx_to_words(const char *wx, char *out, int len)
+void metar_wx_words(const char *wx, char *out, int len)
 {
     out[0] = 0;
     char buf[32];
@@ -151,7 +151,7 @@ static void fmt_vis_value(float sm, bool plus, char *buf, int len)
 static void build_visibility(const metar_t *m, metar_view_t *v)
 {
     char words[48];
-    wx_to_words(m->wx, words, sizeof words);
+    metar_wx_words(m->wx, words, sizeof words);
     if (!m->has_visib) {
         strcpy(v->vis, "--");
         snprintf(v->vis_sub, sizeof v->vis_sub, "%s", words[0] ? words : "Not reported");

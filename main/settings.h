@@ -10,6 +10,7 @@ typedef struct {
     char wifi_pass[65];
     char home_icao[8];
     char home_name[48];
+    double home_lat, home_lon;  /* for sunrise/sunset */
     char station[SETTINGS_MAX_STATIONS][8];        /* weather sources, in order of preference */
     char station_label[SETTINGS_MAX_STATIONS][24];
     char tz[48];        /* POSIX TZ string */

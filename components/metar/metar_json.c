@@ -1,4 +1,5 @@
 #include "metar_json.h"
+#include "taf.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,26 +45,9 @@ static void tidy_name(char *name)
     if (n > 4 && !strcmp(name + n - 4, ", US")) name[n - 4] = 0;
 }
 
-static bool parse_one(const cJSON *r, metar_t *m)
+/* Wind, visibility, altimeter, clouds and weather: shared by METARs and TAF periods. */
+static void parse_fields(const cJSON *r, metar_t *m)
 {
-    memset(m, 0, sizeof *m);
-    copy_str(m->icao, sizeof m->icao, cJSON_GetObjectItemCaseSensitive(r, "icaoId"));
-    const cJSON *obs = cJSON_GetObjectItemCaseSensitive(r, "obsTime"); /* epoch seconds */
-    if (!m->icao[0] || !cJSON_IsNumber(obs)) return false;
-    m->obs_time = (time_t)obs->valuedouble;
-
-    copy_str(m->name, sizeof m->name, cJSON_GetObjectItemCaseSensitive(r, "name"));
-    tidy_name(m->name);
-    const cJSON *lat = cJSON_GetObjectItemCaseSensitive(r, "lat");
-    const cJSON *lon = cJSON_GetObjectItemCaseSensitive(r, "lon");
-    if (cJSON_IsNumber(lat) && cJSON_IsNumber(lon)) {
-        m->lat = lat->valuedouble;
-        m->lon = lon->valuedouble;
-    }
-
-    m->has_temp = get_num(r, "temp", &m->temp_c);
-    m->has_dewp = get_num(r, "dewp", &m->dewp_c);
-
     float f;
     const cJSON *wdir = cJSON_GetObjectItemCaseSensitive(r, "wdir");
     if (get_num(r, "wspd", &f)) {
@@ -120,6 +104,28 @@ static bool parse_one(const cJSON *r, metar_t *m)
     }
 
     copy_str(m->wx, sizeof m->wx, cJSON_GetObjectItemCaseSensitive(r, "wxString"));
+}
+
+static bool parse_one(const cJSON *r, metar_t *m)
+{
+    memset(m, 0, sizeof *m);
+    copy_str(m->icao, sizeof m->icao, cJSON_GetObjectItemCaseSensitive(r, "icaoId"));
+    const cJSON *obs = cJSON_GetObjectItemCaseSensitive(r, "obsTime"); /* epoch seconds */
+    if (!m->icao[0] || !cJSON_IsNumber(obs)) return false;
+    m->obs_time = (time_t)obs->valuedouble;
+
+    copy_str(m->name, sizeof m->name, cJSON_GetObjectItemCaseSensitive(r, "name"));
+    tidy_name(m->name);
+    const cJSON *lat = cJSON_GetObjectItemCaseSensitive(r, "lat");
+    const cJSON *lon = cJSON_GetObjectItemCaseSensitive(r, "lon");
+    if (cJSON_IsNumber(lat) && cJSON_IsNumber(lon)) {
+        m->lat = lat->valuedouble;
+        m->lon = lon->valuedouble;
+    }
+
+    m->has_temp = get_num(r, "temp", &m->temp_c);
+    m->has_dewp = get_num(r, "dewp", &m->dewp_c);
+    parse_fields(r, m);
 
     char raw[sizeof m->raw] = "";
     copy_str(raw, sizeof raw, cJSON_GetObjectItemCaseSensitive(r, "rawOb"));
@@ -170,4 +176,132 @@ const metar_t *metar_pick(const metar_t *reports, int n, const char *const *stat
         if (!newest || m->obs_time > newest->obs_time) newest = m;
     }
     return newest;
+}
+
+/* ------------------------------------------------------------------ TAF */
+
+static taf_change_t parse_change(const cJSON *c)
+{
+    const char *s = cJSON_IsString(c) ? c->valuestring : NULL;
+    if (!s) return TAF_BASE;
+    if (!strcmp(s, "FM")) return TAF_FM;
+    if (!strcmp(s, "BECMG")) return TAF_BECMG;
+    if (!strcmp(s, "TEMPO")) return TAF_TEMPO;
+    if (!strncmp(s, "PROB", 4)) return TAF_PROB;
+    return TAF_BASE;
+}
+
+/* A BECMG group lists only what changes, so it inherits the rest. FM restates
+ * everything except that leaving out weather means none. */
+static void inherit(metar_t *m, const metar_t *prev, taf_change_t ch)
+{
+    if (!m->has_wind && prev->has_wind) {
+        m->has_wind = true;
+        m->wind_dir_deg = prev->wind_dir_deg;
+        m->wind_kt = prev->wind_kt;
+        m->gust_kt = prev->gust_kt;
+    }
+    if (!m->has_visib && prev->has_visib) {
+        m->has_visib = true;
+        m->visib_sm = prev->visib_sm;
+        m->visib_plus = prev->visib_plus;
+    }
+    if (m->n_clouds == 0) {
+        m->n_clouds = prev->n_clouds;
+        memcpy(m->clouds, prev->clouds, sizeof m->clouds);
+    }
+    if (ch == TAF_BECMG && !m->wx[0]) snprintf(m->wx, sizeof m->wx, "%s", prev->wx);
+    if (ch == TAF_BECMG && !m->has_altim && prev->has_altim) {
+        m->has_altim = true;
+        m->altim_hpa = prev->altim_hpa;
+    }
+}
+
+static time_t get_time(const cJSON *obj, const char *key)
+{
+    float f;
+    const cJSON *it = cJSON_GetObjectItemCaseSensitive(obj, key);
+    if (cJSON_IsNumber(it)) return (time_t)it->valuedouble;
+    return get_num(obj, key, &f) ? (time_t)f : 0;
+}
+
+static bool parse_taf(const cJSON *r, taf_t *t)
+{
+    memset(t, 0, sizeof *t);
+    copy_str(t->icao, sizeof t->icao, cJSON_GetObjectItemCaseSensitive(r, "icaoId"));
+    t->valid_from = get_time(r, "validTimeFrom");
+    t->valid_to = get_time(r, "validTimeTo");
+    /* issueTime is ISO 8601 ("2026-12-09T01:00:00.000Z") */
+    const cJSON *it = cJSON_GetObjectItemCaseSensitive(r, "issueTime");
+    struct tm tm = { 0 };
+    if (cJSON_IsString(it) &&
+        sscanf(it->valuestring, "%d-%d-%dT%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
+               &tm.tm_hour, &tm.tm_min) == 5) {
+        tm.tm_year -= 1900;
+        tm.tm_mon -= 1;
+        /* timegm without timegm: days from civil (Howard Hinnant) */
+        int y = tm.tm_year + 1900, m = tm.tm_mon + 1, d = tm.tm_mday;
+        y -= m <= 2;
+        int era = (y >= 0 ? y : y - 399) / 400;
+        unsigned yoe = (unsigned)(y - era * 400);
+        unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+        unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        long days = (long)era * 146097 + (long)doe - 719468;
+        t->issued = (time_t)days * 86400 + tm.tm_hour * 3600 + tm.tm_min * 60;
+    }
+    if (!t->icao[0] || !t->valid_to) return false;
+
+    const metar_t *prev = NULL;
+    const cJSON *f;
+    cJSON_ArrayForEach(f, cJSON_GetObjectItemCaseSensitive(r, "fcsts")) {
+        if (t->n >= TAF_MAX_PERIODS) break;
+        taf_period_t *p = &t->p[t->n];
+        memset(p, 0, sizeof *p);
+        p->change = parse_change(cJSON_GetObjectItemCaseSensitive(f, "fcstChange"));
+        p->from = get_time(f, "timeFrom");
+        p->to = get_time(f, "timeTo");
+        float prob;
+        if (get_num(f, "probability", &prob)) {
+            p->prob = (int)prob;
+            if (p->change == TAF_BASE) p->change = TAF_PROB;
+        }
+        if (!p->from || !p->to) continue;
+        memcpy(p->wx.icao, t->icao, sizeof p->wx.icao);
+        parse_fields(f, &p->wx);
+        bool main = p->change == TAF_BASE || p->change == TAF_FM || p->change == TAF_BECMG;
+        if (main) {
+            if (prev) inherit(&p->wx, prev, p->change);
+            prev = &p->wx;
+        }
+        t->n++;
+    }
+    return t->n > 0;
+}
+
+int taf_parse_json(const char *json, taf_t *out, int max)
+{
+    cJSON *root = cJSON_Parse(json);
+    if (!cJSON_IsArray(root)) {
+        cJSON_Delete(root);
+        return -1;
+    }
+    int n = 0;
+    const cJSON *r;
+    cJSON_ArrayForEach(r, root) {
+        if (n >= max) break;
+        if (parse_taf(r, &out[n])) n++;
+    }
+    cJSON_Delete(root);
+    return n;
+}
+
+const taf_t *taf_pick(const taf_t *tafs, int n, const char *const *stations, int n_stations,
+                      time_t now)
+{
+    for (int s = 0; s < n_stations; s++)
+        for (int i = 0; i < n; i++)
+            if (!strcmp(tafs[i].icao, stations[s]) && tafs[i].valid_to > now &&
+                tafs[i].valid_from <= now + 3600)
+                return &tafs[i];
+    return NULL;
 }

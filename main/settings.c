@@ -1,5 +1,6 @@
 #include "settings.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "board.h"
 #include "esp_log.h"
@@ -12,6 +13,8 @@ static void defaults(settings_t *s)
     memset(s, 0, sizeof *s);
     strcpy(s->home_icao, "KVKX");
     strcpy(s->home_name, "Potomac Airfield");
+    s->home_lat = 38.7486;
+    s->home_lon = -76.9559;
     strcpy(s->station[0], "KADW");
     strcpy(s->station_label[0], "Andrews");
     strcpy(s->station[1], "KDCA");
@@ -37,6 +40,12 @@ void settings_load(settings_t *s)
     get(h, "pass", s->wifi_pass, sizeof s->wifi_pass);
     get(h, "home", s->home_icao, sizeof s->home_icao);
     get(h, "home_name", s->home_name, sizeof s->home_name);
+    char num[24] = "";
+    get(h, "lat", num, sizeof num);
+    if (num[0]) s->home_lat = atof(num);
+    num[0] = 0;
+    get(h, "lon", num, sizeof num);
+    if (num[0]) s->home_lon = atof(num);
     get(h, "wx0", s->station[0], sizeof s->station[0]);
     get(h, "wx0_label", s->station_label[0], sizeof s->station_label[0]);
     get(h, "wx1", s->station[1], sizeof s->station[1]);
@@ -62,6 +71,11 @@ bool settings_save(const settings_t *s)
     put(h, "pass", s->wifi_pass);
     put(h, "home", s->home_icao);
     put(h, "home_name", s->home_name);
+    char num[24];
+    snprintf(num, sizeof num, "%.4f", s->home_lat);
+    put(h, "lat", num);
+    snprintf(num, sizeof num, "%.4f", s->home_lon);
+    put(h, "lon", num);
     put(h, "wx0", s->station[0]);
     put(h, "wx0_label", s->station_label[0]);
     put(h, "wx1", s->station[1]);

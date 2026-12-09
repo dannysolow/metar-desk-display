@@ -19,7 +19,7 @@ add_library(cjson STATIC ${ROOT}/third_party/cJSON/cJSON.c)
 target_include_directories(cjson PUBLIC ${ROOT}/third_party/cJSON)
 
 add_library(metar STATIC ${ROOT}/components/metar/metar.c ${ROOT}/components/metar/metar_view.c
-    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/station.c
+    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/station.c ${ROOT}/components/metar/taf_view.c ${ROOT}/components/metar/sun.c
     ${ROOT}/components/metar/metar_fixtures.c)
 target_include_directories(metar PUBLIC ${ROOT}/components/metar/include)
 target_link_libraries(metar PRIVATE cjson)
@@ -34,11 +34,12 @@ set_source_files_properties(${ROOT}/components/ui/ui.c PROPERTIES COMPILE_OPTION
 
 add_executable(render_screens render_screens.c)
 target_link_libraries(render_screens ui)
+target_compile_definitions(render_screens PRIVATE FIXTURE_DIR="${CMAKE_CURRENT_LIST_DIR}/fixtures")
 
 enable_testing()
 add_executable(test_metar test_metar.c)
 target_link_libraries(test_metar metar)
-add_test(NAME metar COMMAND test_metar)
+add_test(NAME metar COMMAND test_metar ${CMAKE_CURRENT_LIST_DIR}/fixtures/taf_kadw_kdca.json)
 
 add_library(update STATIC ${ROOT}/components/update/release.c)
 target_include_directories(update PUBLIC ${ROOT}/components/update/include)
