@@ -58,6 +58,8 @@ enum { PAGE_MAIN, PAGE_TAF, PAGE_SUN };
 #define TAF_EVERY_S   (30 * 60)
 #define MAX_TAFS      2
 static int s_page = PAGE_MAIN;
+static uint32_t s_fetch_ok, s_fetch_fail;
+static time_t s_fetch_ok_at;
 static time_t s_page_since;
 static time_t s_paused_until;
 static taf_t *s_tafs;          /* PSRAM */
@@ -89,13 +91,19 @@ static void fetch(void)
     char url[160];
     build_url(url, sizeof url);
     int len = net_https_get(url, s_http, HTTP_BUF);
-    if (len < 0) return;
+    if (len < 0) {
+        s_fetch_fail++;
+        return;
+    }
 
     int n = metar_parse_json(s_http, s_reports, MAX_REPORTS);
     if (n < 0) {
+        s_fetch_fail++;
         ESP_LOGW(TAG, "unexpected response: %.80s", s_http);
         return;
     }
+    s_fetch_ok++;
+    s_fetch_ok_at = time(NULL);
     const char *stations[SETTINGS_MAX_STATIONS];
     int ns = 0;
     for (int i = 0; i < SETTINGS_MAX_STATIONS; i++)
@@ -298,11 +306,40 @@ static void show_locked(void (*fn)(void *), void *arg)
     }
 }
 
+static const char *reset_name(esp_reset_reason_t r)
+{
+    switch (r) {
+    case ESP_RST_POWERON: return "power on";
+    case ESP_RST_SW: return "restart";
+    case ESP_RST_PANIC: return "crash";
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_BROWNOUT: return "brownout";
+    default: return "other";
+    }
+}
+
+/* "v0.0.7 · up 2d 03:14 (power on)\n123 KB free, low 98 KB\nweather 3 min ago, 412 ok, 2 failed" */
+static void build_info(char *out, size_t len)
+{
+    int64_t up = esp_timer_get_time() / 1000000;
+    char ago[24] = "never";
+    if (s_fetch_ok_at) snprintf(ago, sizeof ago, "%ld min ago", (long)((time(NULL) - s_fetch_ok_at) / 60));
+    snprintf(out, len, "v%s \xC2\xB7 up %dd %02d:%02d (%s)\n%u KB free, low %u KB\nweather %s\n%u ok, %u failed",
+             esp_app_get_description()->version, (int)(up / 86400), (int)(up / 3600 % 24),
+             (int)(up / 60 % 60), reset_name(esp_reset_reason()),
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024), ago,
+             (unsigned)s_fetch_ok, (unsigned)s_fetch_fail);
+}
+
 static void show_setup_cb(void *arg)
 {
     const portal_info_t *p = arg;
     ui_show_setup(p->qr, p->ssid, p->pass, p->url);
     ui_setup_status("");
+    char info[192];
+    build_info(info, sizeof info);
+    ui_setup_info(info);
 }
 
 static void show_status_cb(void *arg) { ui_setup_status(arg); }
@@ -497,6 +534,20 @@ void app_start(void)
     ui_callbacks_t cb = { .on_open_setup = open_setup, .on_cancel_setup = cancel_setup,
                           .on_hw_test = open_hw_test, .on_tap = tapped };
     ui_init(&cb);
+
+    /* Rollback test: a release whose version contains "-broken" crashes on purpose, so the
+     * bootloader should go back to the previous build (and never install this one again). */
+    if (strstr(esp_app_get_description()->version, "-broken")) {
+        if (lvgl_port_lock(1000)) {
+            ui_show_message("Rollback test build",
+                            "This version crashes on purpose. The display should go back to the "
+                            "previous version by itself.");
+            lvgl_port_unlock();
+        }
+        vTaskDelay(pdMS_TO_TICKS(15000));
+        ESP_LOGE(TAG, "rollback test: crashing on purpose");
+        abort();
+    }
 
     if (settings_has_wifi(&s_cfg)) net_connect(s_cfg.wifi_ssid, s_cfg.wifi_pass);
     /* Core 0, with Wi-Fi; the panel and LVGL are on core 1. */

@@ -141,6 +141,7 @@ int main(int argc, char **argv)
 
     ui_show_setup("WIFI:T:WPA;S:METAR-Setup-4F2A;P:kite-7342;;", "METAR-Setup-4F2A", "kite-7342",
                   "http://192.168.4.1");
+    ui_setup_info("v0.0.7 \xC2\xB7 up 2d 03:14 (power on)\n123 KB free, low 98 KB\nweather 3 min ago\n412 ok, 2 failed");
     render(disp, dir, "setup");
     ui_setup_status("Checking HomeNetwork\xE2\x80\xA6");
     render(disp, dir, "setup_checking");
