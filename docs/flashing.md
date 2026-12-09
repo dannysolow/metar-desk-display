@@ -16,7 +16,7 @@ The **UART** port didn't work for flashing on our board (repeated sync timeouts,
 even with the BOOT sequence). Use it only for serial logs: connect it, open the
 **Console** tab on the same page, and pick 115200 baud.
 
-After OTA lands (milestone 4), you only do this once; later updates install themselves.
+From v0.0.5 on, you only do this once: the display installs later releases itself (two minutes after it starts, and daily around 3 AM), showing an **Updating software** screen while it does.
 
 ## Setting up Wi-Fi and the airport
 
