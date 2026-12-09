@@ -56,3 +56,6 @@ CONFIG_LV_USE_SYSMON=n
 CONFIG_LV_BUILD_EXAMPLES=n
 # Break lines only at spaces and dashes, so "4,500 ft" and "6:35 PM" stay whole.
 CONFIG_LV_TXT_BREAK_CHARS=" -_)]}"
+
+# Two NTP servers in case one is blocked
+CONFIG_LWIP_SNTP_MAX_SERVERS=2

@@ -192,7 +192,7 @@ enum { T_WIND, T_VIS, T_CEIL, T_TEMP, T_ALT, T_AGE, T_COUNT };
 
 static struct {
     lv_obj_t *scr;
-    lv_obj_t *left, *icao, *name, *last_known, *cat, *cat_sub, *time, *date;
+    lv_obj_t *left, *icao, *name, *source, *last_known, *cat, *cat_sub, *time, *date;
     tile_t tiles[T_COUNT];
     lv_obj_t *compass;
     lv_obj_t *raw, *wifi;
@@ -244,6 +244,10 @@ static void build_main(void)
     lv_label_set_long_mode(M.name, LV_LABEL_LONG_DOT);
     lv_obj_set_style_max_height(M.name, 40, 0);
     lv_obj_set_style_margin_top(M.name, 4, 0);
+    M.source = label(M.left, &font_inter_400_14, 0xFFFFFF);
+    lv_obj_set_style_text_opa(M.source, LV_OPA_80, 0);
+    lv_obj_set_width(M.source, LV_PCT(100));
+    lv_obj_set_style_margin_top(M.source, 6, 0);
     spacer(M.left);
     M.last_known = label(M.left, &font_inter_600_13, C_STALE);
     lv_obj_set_style_text_letter_space(M.last_known, 1, 0);
@@ -328,6 +332,9 @@ void ui_show_main(const metar_view_t *v, bool wifi_ok)
     lv_obj_set_style_bg_color(M.left, lv_color_hex(v->stale ? C_STALE_BG : cat_color(v->cat)), 0);
     set_text(M.icao, v->icao);
     set_text(M.name, v->name);
+    set_text(M.source, v->source);
+    if (v->source[0]) lv_obj_remove_flag(M.source, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(M.source, LV_OBJ_FLAG_HIDDEN);
     if (v->stale) lv_obj_remove_flag(M.last_known, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(M.last_known, LV_OBJ_FLAG_HIDDEN);
     set_text(M.cat, v->cat_code);

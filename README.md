@@ -1,6 +1,7 @@
 # metar-desk-display
 
-Desk aviation-weather display for one airport, on a Waveshare ESP32-S3-Touch-LCD-7
+Desk aviation-weather display for one airport (default: KVKX Potomac Airfield, which has
+no weather station, so it shows the Andrews KADW report and falls back to Reagan KDCA), on a Waveshare ESP32-S3-Touch-LCD-7
 (800x480 RGB LCD, GT911 touch, 8 MB PSRAM). Shows the current METAR from
 aviationweather.gov with a big flight-category block, set up from a phone via a
 captive portal, and updates itself from GitHub Releases with automatic rollback.
@@ -11,7 +12,7 @@ captive portal, and updates itself from GitHub Releases with automatic rollback.
 |---|---|---|
 | M0 | Project scaffold, CI, display + touch bring-up, drift stress test | done, awaiting hardware test |
 | M1 | All screens in a desktop simulator | done |
-| M2 | Live METAR + clock on device | |
+| M2 | Live METAR + clock on device | done (needs M3 to enter Wi-Fi) |
 | M3 | Captive-portal Wi-Fi + airport setup | |
 | M4 | OTA from GitHub Releases + rollback | |
 | M5 | 48 h soak, error-state polish | |
@@ -59,7 +60,8 @@ Fonts are Inter and JetBrains Mono (SIL OFL), converted by `tools/gen_fonts.sh`.
 - `components/board`: pins, CH422G expander, RGB panel (bounce buffers), GT911, LVGL port
 - `components/metar`: METAR model, FAA category logic, display formatting, sample reports
 - `components/ui`: every screen (main, stale, no Wi-Fi, setup, message), shared by device and simulator
-- `main`: app entry; hardware test screen, drift stress test, on-device screen preview
+- `main`: app entry and fetch loop (`app.c`), Wi-Fi/clock/HTTPS (`net.c`), NVS settings
+  (`settings.c`); hardware test screen, drift stress test, on-device screen preview
 - `sim`: desktop renderer and unit tests
 - `components/lvgl`, `third_party/esp-bsp`: pinned submodules (LVGL 9.4.0, esp_lvgl_port, GT911 driver)
 

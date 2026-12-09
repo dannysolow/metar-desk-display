@@ -289,3 +289,20 @@ void metar_view_build(const metar_t *m, time_t now, const char *tz_label, metar_
         snprintf(out->cat_sub, sizeof out->cat_sub, "%s", metar_category_name(out->cat));
     }
 }
+
+void metar_view_set_home(metar_view_t *v, const char *home_icao, const char *home_name,
+                         const char *station_label)
+{
+    if (!home_icao || !home_icao[0] || !strcmp(home_icao, v->icao)) {
+        v->source[0] = 0;
+        return;
+    }
+    char station[8];
+    snprintf(station, sizeof station, "%s", v->icao);
+    snprintf(v->icao, sizeof v->icao, "%s", home_icao);
+    snprintf(v->name, sizeof v->name, "%s", home_name ? home_name : "");
+    if (station_label && station_label[0])
+        snprintf(v->source, sizeof v->source, "Weather from %s (%s)", station_label, station);
+    else
+        snprintf(v->source, sizeof v->source, "Weather from %s", station);
+}

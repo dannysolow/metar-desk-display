@@ -9,6 +9,7 @@
 typedef struct {
     char icao[8];
     char name[64];
+    char source[64];        /* "Weather from Andrews (KADW)" when it isn't the home field */
     flight_cat_t cat;
     const char *cat_code;   /* "VFR" */
     char cat_sub[48];       /* "Visual flight rules" or "From a report 97 min old" */
@@ -31,6 +32,11 @@ typedef struct {
 /* now: current UTC time. tz_label: shown after the date, e.g. "Eastern".
  * Local time uses the process TZ (setenv("TZ", ...); tzset()). */
 void metar_view_build(const metar_t *m, time_t now, const char *tz_label, metar_view_t *out);
+
+/* Shows the home field's code and name, and says which station the weather is from
+ * when that's a different airport. station_label: e.g. "Andrews". */
+void metar_view_set_home(metar_view_t *v, const char *home_icao, const char *home_name,
+                         const char *station_label);
 
 /* "6:47 PM" for t in local time. */
 void metar_format_clock(time_t t, char *buf, int len);
