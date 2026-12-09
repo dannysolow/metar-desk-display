@@ -6,6 +6,9 @@ typedef struct {
     volatile bool running;
     volatile bool finished;
     volatile bool pclk_drop;        /* lower pixel clock around flash writes */
+    /* Which steps run, so a stutter can be pinned on one of them. */
+    volatile bool do_flash, do_nvs, do_scan, do_hotspot, do_psram;
+    volatile const char *phase;     /* step running right now, shown on screen */
     volatile uint32_t elapsed_s;
     volatile uint32_t flash_cycles; /* 64 KB erase + write + verify */
     volatile uint32_t flash_errors;

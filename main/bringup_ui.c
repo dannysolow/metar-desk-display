@@ -22,7 +22,7 @@
 #define C_STALE   0xFBBF24
 #define GRID_STEP 40
 
-static lv_obj_t *s_stats, *s_status, *s_btn_label, *s_pclk_label, *s_touch_label;
+static lv_obj_t *s_stats, *s_status, *s_btn_label, *s_touch_label, *s_phase;
 
 static void grid_draw_cb(lv_event_t *e)
 {
@@ -80,11 +80,36 @@ static void preview_cb(lv_event_t *e)
     screen_preview_start(lv_screen_active());
 }
 
-static void pclk_cb(lv_event_t *e)
+typedef struct {
+    const char *text;
+    volatile bool *flag;
+} toggle_def_t;
+
+static void toggle_cb(lv_event_t *e)
 {
-    g_stress.pclk_drop = !g_stress.pclk_drop;
-    lv_label_set_text(s_pclk_label, g_stress.pclk_drop ? "Clock drop during writes: ON"
-                                                        : "Clock drop during writes: OFF");
+    lv_obj_t *btn = lv_event_get_target(e);
+    volatile bool *flag = lv_event_get_user_data(e);
+    *flag = lv_obj_has_state(btn, LV_STATE_CHECKED);
+}
+
+static void make_toggle(lv_obj_t *parent, const char *text, volatile bool *flag)
+{
+    lv_obj_t *b = lv_button_create(parent);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CHECKABLE);
+    if (*flag) lv_obj_add_state(b, LV_STATE_CHECKED);
+    lv_obj_set_height(b, 44);
+    lv_obj_set_flex_grow(b, 1);
+    lv_obj_set_style_radius(b, 10, 0);
+    lv_obj_set_style_shadow_width(b, 0, 0);
+    lv_obj_set_style_pad_hor(b, 4, 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(0x334155), 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(C_VFR), LV_STATE_CHECKED);
+    lv_obj_add_event_cb(b, toggle_cb, LV_EVENT_VALUE_CHANGED, (void *)flag);
+    lv_obj_t *l = lv_label_create(b);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(l, text);
+    lv_obj_center(l);
 }
 
 static void stats_timer_cb(lv_timer_t *t)
@@ -103,9 +128,11 @@ static void stats_timer_cb(lv_timer_t *t)
         (unsigned long)g_stress.nvs_commits, (unsigned long)g_stress.wifi_scans,
         (unsigned long)g_stress.ap_toggles, (unsigned long)g_stress.psram_copies_mb);
 
+    lv_label_set_text_fmt(s_phase, "Now: %s", (const char *)g_stress.phase);
+
     if (g_stress.running) {
         lv_label_set_text(s_btn_label, "Stop stress test");
-        lv_label_set_text(s_status, "RUNNING: watch the grid and white border for any shift");
+        lv_label_set_text(s_status, "RUNNING: note which step is shown when the screen glitches");
         lv_obj_set_style_text_color(s_status, lv_color_hex(C_STALE), 0);
     } else {
         lv_label_set_text(s_btn_label, "Start 30 min stress test");
@@ -148,14 +175,14 @@ void bringup_ui_create(lv_display_t *disp)
     lv_obj_add_event_cb(scr, touch_cb, LV_EVENT_PRESSED, NULL);
 
     lv_obj_t *card = lv_obj_create(scr);
-    lv_obj_set_size(card, 680, 360);
-    lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 40);
+    lv_obj_set_size(card, 760, 432);
+    lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 8);
     lv_obj_set_style_bg_color(card, lv_color_hex(C_TILE), 0);
     lv_obj_set_style_border_color(card, lv_color_hex(C_BORDER), 0);
     lv_obj_set_style_radius(card, 12, 0);
-    lv_obj_set_style_pad_all(card, 20, 0);
+    lv_obj_set_style_pad_all(card, 16, 0);
     lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_row(card, 10, 0);
+    lv_obj_set_style_pad_row(card, 8, 0);
     lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t *title = lv_label_create(card);
@@ -173,12 +200,28 @@ void bringup_ui_create(lv_display_t *disp)
     s_stats = lv_label_create(card);
     lv_obj_set_style_text_line_space(s_stats, 6, 0);
 
+    s_phase = lv_label_create(card);
+    lv_obj_set_style_text_font(s_phase, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(s_phase, lv_color_hex(C_STALE), 0);
+
     s_status = lv_label_create(card);
     lv_obj_set_style_text_font(s_status, &lv_font_montserrat_20, 0);
 
     s_touch_label = lv_label_create(card);
     lv_obj_set_style_text_color(s_touch_label, lv_color_hex(C_LABEL), 0);
     lv_label_set_text(s_touch_label, "Last touch: none");
+
+    lv_obj_t *trow = lv_obj_create(card);
+    lv_obj_remove_style_all(trow);
+    lv_obj_set_size(trow, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(trow, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(trow, 8, 0);
+    make_toggle(trow, "Flash", &g_stress.do_flash);
+    make_toggle(trow, "NVS", &g_stress.do_nvs);
+    make_toggle(trow, "Wi-Fi scan", &g_stress.do_scan);
+    make_toggle(trow, "Hotspot", &g_stress.do_hotspot);
+    make_toggle(trow, "PSRAM", &g_stress.do_psram);
+    make_toggle(trow, "Clock drop", &g_stress.pclk_drop);
 
     lv_obj_t *row = lv_obj_create(card);
     lv_obj_remove_style_all(row);
@@ -187,10 +230,6 @@ void bringup_ui_create(lv_display_t *disp)
     lv_obj_set_style_pad_column(row, 12, 0);
     lv_obj_t *b1 = make_button(row, C_VFR, start_cb, &s_btn_label);
     lv_obj_set_flex_grow(b1, 1);
-    lv_obj_t *b2 = make_button(row, 0x334155, pclk_cb, &s_pclk_label);
-    lv_obj_set_flex_grow(b2, 1);
-    lv_obj_set_style_text_font(s_pclk_label, &lv_font_montserrat_14, 0);
-    lv_label_set_text(s_pclk_label, "Clock drop during writes: ON");
     lv_obj_t *preview_label;
     lv_obj_t *b3 = make_button(row, 0x1D4ED8, preview_cb, &preview_label);
     lv_obj_set_flex_grow(b3, 1);
@@ -198,10 +237,10 @@ void bringup_ui_create(lv_display_t *disp)
 
     lv_obj_t *sq = lv_obj_create(scr);
     lv_obj_remove_style_all(sq);
-    lv_obj_set_size(sq, 30, 30);
+    lv_obj_set_size(sq, 26, 26);
     lv_obj_set_style_bg_opa(sq, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(sq, lv_color_hex(0x1D4ED8), 0);
-    lv_obj_set_y(sq, BOARD_LCD_V_RES - 50);
+    lv_obj_set_y(sq, BOARD_LCD_V_RES - 34);
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a, sq);
