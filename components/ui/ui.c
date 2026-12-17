@@ -113,7 +113,7 @@ static void clicked_screen(lv_event_t *e)
 /* ------------------------------------------------------------------ pager */
 
 typedef struct {
-    lv_obj_t *row, *dots[3], *pause;
+    lv_obj_t *row, *dots[3];
 } pager_t;
 
 static void pager_build(lv_obj_t *parent, pager_t *p)
@@ -123,9 +123,6 @@ static void pager_build(lv_obj_t *parent, pager_t *p)
     lv_obj_set_flex_flow(p->row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(p->row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(p->row, 8, 0);
-    p->pause = label(p->row, &lv_font_montserrat_14, C_LABEL);
-    lv_label_set_text(p->pause, LV_SYMBOL_PAUSE);
-    lv_obj_set_style_margin_right(p->pause, 4, 0);
     for (int i = 0; i < 3; i++) {
         p->dots[i] = box(p->row);
         lv_obj_set_size(p->dots[i], 8, 8);
@@ -150,8 +147,6 @@ static void pager_set(pager_t *p, ui_pager_t pg)
         lv_obj_remove_flag(p->dots[i], LV_OBJ_FLAG_HIDDEN);
         lv_obj_set_style_bg_color(p->dots[i], lv_color_hex(i == pg.page ? C_VALUE : C_RING), 0);
     }
-    if (pg.paused) lv_obj_remove_flag(p->pause, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(p->pause, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void clicked_hw_test(lv_event_t *e)

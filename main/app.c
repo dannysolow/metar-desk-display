@@ -49,20 +49,20 @@ static time_t s_last_try;
 static volatile bool s_dirty = true;
 static volatile bool s_in_hw_test;
 static volatile bool s_in_setup;
-static volatile bool s_req_setup, s_req_cancel, s_req_hw_test, s_req_tap;
+static volatile bool s_req_setup, s_req_cancel, s_req_hw_test;
+static volatile int s_req_next;  /* taps not yet acted on */
+static TaskHandle_t s_app_task;
 
 /* Rotating screens: main weather, forecast (if there is one), daylight. */
 enum { PAGE_MAIN, PAGE_TAF, PAGE_SUN };
 #define MAIN_SHOW_S   20
 #define EXTRA_SHOW_S  10
-#define PAUSE_S       120
 #define TAF_EVERY_S   (30 * 60)
 #define MAX_TAFS      2
 static int s_page = PAGE_MAIN;
 static uint32_t s_fetch_ok, s_fetch_fail;
 static time_t s_fetch_ok_at;
 static time_t s_page_since;
-static time_t s_paused_until;
 static taf_t *s_tafs;          /* PSRAM */
 static int s_n_tafs;
 static time_t s_taf_try;
@@ -170,7 +170,7 @@ static const char *label_for(const char *icao)
 
 static ui_pager_t pager_for(int page, bool has_taf, time_t now)
 {
-    ui_pager_t pg = { .pages = has_taf ? 3 : 2, .paused = now < s_paused_until };
+    ui_pager_t pg = { .pages = has_taf ? 3 : 2 };
     pg.page = page == PAGE_MAIN ? 0 : page == PAGE_TAF ? 1 : (has_taf ? 2 : 1);
     return pg;
 }
@@ -264,38 +264,47 @@ static void exit_hw_test(void)
 static void open_setup(void) { s_req_setup = true; }
 static void cancel_setup(void) { s_req_cancel = true; }
 static void open_hw_test(void) { s_req_hw_test = true; }
-static void tapped(void) { s_req_tap = true; }
+/* Wake the app task so a tap takes effect at once, not on the next tick. */
+static void tapped(void)
+{
+    s_req_next++;
+    if (s_app_task) xTaskNotifyGive(s_app_task);
+}
 
-/* Moves to the next screen when its time is up; a tap pauses (or resumes). Only while
- * the weather is showing normally: other states stay on their own screen. */
+static int next_page(int page, time_t now)
+{
+    int next = page == PAGE_MAIN ? PAGE_TAF : page == PAGE_TAF ? PAGE_SUN : PAGE_MAIN;
+    if (next == PAGE_TAF && !current_taf(now)) next = PAGE_SUN;
+    return next;
+}
+
+/* Moves to the next screen when its time is up, or at once on a tap; either way the
+ * new screen gets its full time. Only while the weather is showing normally: other
+ * states stay on their own screen. */
 static void rotate(time_t now)
 {
     bool normal = s_have && !s_in_setup && !s_in_hw_test &&
                   (net_connected() || now - s_cur.obs_time <= METAR_STALE_MIN * 60);
-    if (s_req_tap) {
-        s_req_tap = false;
-        s_paused_until = now < s_paused_until ? 0 : now + PAUSE_S;
-        s_page_since = now;
-        s_dirty = true;
-    }
+    int taps = s_req_next;
+    s_req_next = 0;
     if (!normal) {
+        /* Restart the clock too, so main gets its full time once weather shows. */
+        s_page_since = now;
         if (s_page != PAGE_MAIN) {
             s_page = PAGE_MAIN;
             s_dirty = true;
         }
         return;
     }
-    if (now < s_paused_until) return;
-    if (s_paused_until) { /* pause just ended */
-        s_paused_until = 0;
+    if (taps) {
+        while (taps--) s_page = next_page(s_page, now);
         s_page_since = now;
         s_dirty = true;
+        return;
     }
     int show = s_page == PAGE_MAIN ? MAIN_SHOW_S : EXTRA_SHOW_S;
     if (now - s_page_since < show) return;
-    int next = s_page == PAGE_MAIN ? PAGE_TAF : s_page == PAGE_TAF ? PAGE_SUN : PAGE_MAIN;
-    if (next == PAGE_TAF && !current_taf(now)) next = PAGE_SUN;
-    s_page = next;
+    s_page = next_page(s_page, now);
     s_page_since = now;
     s_dirty = true;
 }
@@ -320,18 +329,25 @@ static const char *reset_name(esp_reset_reason_t r)
     }
 }
 
-/* "v0.0.7 · up 2d 03:14 (power on)\n123 KB free, low 98 KB\nweather 3 min ago, 412 ok, 2 failed" */
+/* "v0.0.7 · up 2d 03:14 (power on)\nheap 123 low 98 big 60 KB\nweather 3 min ago\n412 ok, 2 failed\n0 fails in a row: none"
+ * Memory is internal RAM: free now, lowest since boot, largest block. TLS needs a
+ * block of about 40 KB, so a falling "big" means web requests are about to fail. */
 static void build_info(char *out, size_t len)
 {
     int64_t up = esp_timer_get_time() / 1000000;
     char ago[24] = "never";
     if (s_fetch_ok_at) snprintf(ago, sizeof ago, "%ld min ago", (long)((time(NULL) - s_fetch_ok_at) / 60));
-    snprintf(out, len, "v%s \xC2\xB7 up %dd %02d:%02d (%s)\n%u KB free, low %u KB\nweather %s\n%u ok, %u failed",
+    uint32_t streak;
+    const char *err;
+    net_https_health(&streak, &err);
+    snprintf(out, len, "v%s \xC2\xB7 up %dd %02d:%02d (%s)\nheap %u low %u big %u KB\nweather %s\n"
+             "%u ok, %u failed\n%u fails in a row: %s",
              esp_app_get_description()->version, (int)(up / 86400), (int)(up / 3600 % 24),
              (int)(up / 60 % 60), reset_name(esp_reset_reason()),
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-             (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024), ago,
-             (unsigned)s_fetch_ok, (unsigned)s_fetch_fail);
+             (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024), ago,
+             (unsigned)s_fetch_ok, (unsigned)s_fetch_fail, (unsigned)streak, err);
 }
 
 static void show_setup_cb(void *arg)
@@ -339,7 +355,7 @@ static void show_setup_cb(void *arg)
     const portal_info_t *p = arg;
     ui_show_setup(p->qr, p->ssid, p->pass, p->url);
     ui_setup_status("");
-    char info[192];
+    char info[256];
     build_info(info, sizeof info);
     ui_setup_info(info);
 }
@@ -476,6 +492,7 @@ static void app_task(void *arg)
     (void)arg;
     int last_minute = -1;
     bool last_online = false;
+    int64_t last_tick_s = esp_timer_get_time() / 1000000;
     for (;;) {
         handle_setup();
         time_t now = time(NULL);
@@ -513,11 +530,15 @@ static void app_task(void *arg)
             lvgl_port_unlock();
         }
 
-        if (online && !s_in_setup) s_online_s++;
+        /* Count real seconds: a tap wakes the loop early, and a fetch makes it late. */
+        int64_t up_s = esp_timer_get_time() / 1000000;
+        if (online && !s_in_setup) s_online_s += (uint32_t)(up_s - last_tick_s);
+        last_tick_s = up_s;
         check_valid();
         maybe_update(&tm, online && synced);
 
-        vTaskDelay(pdMS_TO_TICKS(s_in_setup ? 250 : 1000));
+        /* Sleep until the next second, or until a tap wakes us. */
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(s_in_setup ? 250 : 1000));
     }
 }
 
@@ -553,5 +574,5 @@ void app_start(void)
 
     if (settings_has_wifi(&s_cfg)) net_connect(s_cfg.wifi_ssid, s_cfg.wifi_pass);
     /* Core 0, with Wi-Fi; the panel and LVGL are on core 1. */
-    xTaskCreatePinnedToCore(app_task, "app", 8192, NULL, 4, NULL, 0);
+    xTaskCreatePinnedToCore(app_task, "app", 8192, NULL, 4, &s_app_task, 0);
 }

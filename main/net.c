@@ -26,6 +26,8 @@ static volatile bool s_want;
 static volatile bool s_paused;
 static volatile int s_last_reason;
 static volatile uint32_t s_disconnects;
+static volatile uint32_t s_https_streak;     /* failures in a row */
+static char s_https_err[48];                 /* "HTTP_CONNECT", "HTTP 503" */
 static TimerHandle_t s_retry;
 
 static void retry_cb(TimerHandle_t t)
@@ -176,6 +178,12 @@ uint32_t net_down_seconds(void)
     return (uint32_t)((esp_timer_get_time() - s_down_since_us) / 1000000);
 }
 
+void net_https_health(uint32_t *streak, const char **last_err)
+{
+    *streak = s_https_streak;
+    *last_err = s_https_err[0] ? s_https_err : "none";
+}
+
 bool net_time_synced(void)
 {
     time_t now = time(NULL);
@@ -219,15 +227,27 @@ int net_https_get(const char *url, char *buf, size_t cap)
         .buffer_size = 2048,
     };
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
-    if (!c) return -1;
+    if (!c) {
+        s_https_streak++;
+        snprintf(s_https_err, sizeof s_https_err, "client init");
+        return -1;
+    }
     esp_err_t err = esp_http_client_perform(c);
     int status = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
     if (err != ESP_OK || (status != 200 && status != 204) || sink.overflow) {
         ESP_LOGW(TAG, "GET failed: %s, HTTP %d%s", esp_err_to_name(err), status,
                  sink.overflow ? ", response too big" : "");
+        s_https_streak++;
+        if (sink.overflow) snprintf(s_https_err, sizeof s_https_err, "too big");
+        else if (err != ESP_OK) {
+            const char *n = esp_err_to_name(err);
+            snprintf(s_https_err, sizeof s_https_err, "%s", strncmp(n, "ESP_ERR_", 8) ? n : n + 8);
+        }
+        else snprintf(s_https_err, sizeof s_https_err, "HTTP %d", status);
         return -1;
     }
+    s_https_streak = 0;
     buf[sink.len] = 0;
     return (int)sink.len;
 }

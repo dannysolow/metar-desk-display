@@ -20,7 +20,6 @@ void ui_init(const ui_callbacks_t *cb);
 /* Which of the rotating screens is up (dots in the bottom strip). pages 0 hides them. */
 typedef struct {
     int page, pages;
-    bool paused;
 } ui_pager_t;
 
 /* Main weather screen. Call again whenever the data or the minute changes. */
