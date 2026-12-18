@@ -943,6 +943,45 @@ void ui_show_setup(const char *qr_payload, const char *ap_ssid, const char *ap_p
     if (lv_screen_active() != S.scr) lv_screen_load(S.scr);
 }
 
+/* ------------------------------------------------------------- welcome splash */
+
+extern const lv_image_dsc_t splash_img; /* splash_img.c, from tools/gen_splash.py */
+
+static struct {
+    lv_obj_t *scr, *hello, *name, *sub;
+} WS;
+
+void ui_show_splash(const char *name)
+{
+    if (!WS.scr) {
+        WS.scr = make_screen();
+        lv_obj_add_flag(WS.scr, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(WS.scr, clicked_screen, LV_EVENT_CLICKED, NULL);
+        lv_obj_t *img = lv_image_create(WS.scr);
+        lv_image_set_src(img, &splash_img);
+        lv_obj_set_pos(img, 0, 0);
+        lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+        WS.hello = label(WS.scr, &font_inter_600_28, 0xFDE68A);
+        lv_obj_set_pos(WS.hello, 48, 56);
+        lv_label_set_text(WS.hello, "Welcome aboard,");
+        WS.name = label(WS.scr, &font_inter_700_72, C_VALUE);
+        lv_obj_set_pos(WS.name, 44, 92);
+        WS.sub = label(WS.scr, &font_inter_400_18, C_SUB);
+        lv_label_set_text(WS.sub, "Blue skies and tailwinds.");
+    }
+    char who[48];
+    snprintf(who, sizeof who, "Captain %s", name);
+    /* The big font has letters only; a long name or an apostrophe drops to 40 pt. */
+    const lv_font_t *font = &font_inter_700_72;
+    lv_point_t sz;
+    lv_text_get_size(&sz, who, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    if (strchr(who, '\'') || sz.x > SCR_W - 88) font = &font_inter_700_40;
+    lv_obj_set_style_text_font(WS.name, font, 0);
+    set_text(WS.name, who);
+    lv_obj_set_pos(WS.sub, 48, font == &font_inter_700_72 ? 186 : 148);
+    if (lv_screen_active() != WS.scr) lv_screen_load(WS.scr);
+}
+
 /* ------------------------------------------------------------ message screen */
 
 static struct {

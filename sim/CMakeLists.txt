@@ -27,7 +27,7 @@ target_link_libraries(metar PUBLIC m)
 target_compile_options(metar PRIVATE -Wall -Wextra -Werror)
 
 file(GLOB UI_FONTS ${ROOT}/components/ui/fonts/*.c)
-add_library(ui STATIC ${ROOT}/components/ui/ui.c ${UI_FONTS})
+add_library(ui STATIC ${ROOT}/components/ui/ui.c ${ROOT}/components/ui/splash_img.c ${UI_FONTS})
 target_include_directories(ui PUBLIC ${ROOT}/components/ui/include)
 target_link_libraries(ui PUBLIC lvgl metar)
 set_source_files_properties(${ROOT}/components/ui/ui.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-Wno-unused-parameter")
