@@ -121,9 +121,9 @@ int main(int argc, char **argv)
 
     /* Daylight at KVKX: afternoon, and after dark (shows tomorrow) */
     {
-        static const struct { time_t now; const char *name; bool paused; } cases[] = {
-            { 1796847000, "daylight", false },       /* Wed Dec 9, 3:10 PM */
-            { 1796857200, "daylight_night", true },  /* Wed Dec 9, 6:00 PM */
+        static const struct { time_t now; const char *name; } cases[] = {
+            { 1796847000, "daylight" },       /* Wed Dec 9, 3:10 PM */
+            { 1796857200, "daylight_night" },  /* Wed Dec 9, 6:00 PM */
         };
         for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
             sun_view_t sv;
@@ -133,7 +133,7 @@ int main(int argc, char **argv)
             metar_format_date(cases[i].now, d, sizeof d);
             snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
             ui_show_sun(&sv, "Potomac Airfield (KVKX)", clock, date,
-                        (ui_pager_t){ .page = 2, .pages = 3, .paused = cases[i].paused });
+                        (ui_pager_t){ .page = 2, .pages = 3 });
             render(disp, dir, cases[i].name);
         }
     }
@@ -143,7 +143,7 @@ int main(int argc, char **argv)
 
     ui_show_setup("WIFI:T:WPA;S:METAR-Setup-4F2A;P:kite-7342;;", "METAR-Setup-4F2A", "kite-7342",
                   "http://192.168.4.1");
-    ui_setup_info("v0.0.7 \xC2\xB7 up 2d 03:14 (power on)\n123 KB free, low 98 KB\nweather 3 min ago\n412 ok, 2 failed");
+    ui_setup_info("v0.0.7 \xC2\xB7 up 2d 03:14 (power on)\nheap 123 low 98 big 60 KB\nweather 3 min ago\n412 ok, 2 failed\n0 fails in a row: none");
     render(disp, dir, "setup");
     ui_setup_status("Checking HomeNetwork\xE2\x80\xA6");
     render(disp, dir, "setup_checking");

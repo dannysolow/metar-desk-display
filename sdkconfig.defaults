@@ -61,3 +61,12 @@ CONFIG_LV_TXT_BREAK_CHARS=" -_)]}"
 CONFIG_LWIP_SNTP_MAX_SERVERS=2
 # setup page server (7) + DNS + HTTPS client + headroom
 CONFIG_LWIP_MAX_SOCKETS=16
+
+# The same firmware core on the dad display ran out of internal RAM after about a day
+# (Dec 16: 26 KB free, low-water 0 KB), and from then on every HTTPS request failed
+# while Wi-Fi stayed up. Keep internal RAM for what must be there: TLS buffers (about
+# 40 KB a connection), Wi-Fi and lwIP buffers, and any allocation over 2 KB (LVGL,
+# cJSON) go to PSRAM.
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=2048

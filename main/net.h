@@ -9,6 +9,8 @@ void net_connect(const char *ssid, const char *pass);  /* keeps retrying in the 
 bool net_connected(void);
 uint32_t net_down_seconds(void);                       /* 0 while connected */
 bool net_time_synced(void);
+/* HTTPS failures in a row (0 after a success) and the last error ("none" if never). */
+void net_https_health(uint32_t *streak, const char **last_err);
 
 /* While paused the station doesn't retry on its own. Setup pauses it so background
  * reconnects don't move the setup hotspot to another channel. */
