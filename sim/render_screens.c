@@ -149,6 +149,11 @@ int main(int argc, char **argv)
     render(disp, dir, "setup_checking");
     ui_setup_status("");
 
+    ui_show_splash("Matt");
+    render(disp, dir, "splash");
+    ui_show_splash("Amelia O'Hara");
+    render(disp, dir, "splash_long_name");
+
     ui_show_message("Getting weather for KVKX", "Connected to HomeNetwork. This takes a few seconds.");
     render(disp, dir, "message_first_boot");
     return 0;

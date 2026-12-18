@@ -46,5 +46,9 @@ void ui_setup_status(const char *text);
 /* Small diagnostics under the QR code (version, uptime, memory, last fetch). */
 void ui_setup_info(const char *text);
 
+/* Welcome picture shown for a few seconds at power-up. name: "Matt" (shown as
+ * "Captain Matt"). A tap calls on_tap. */
+void ui_show_splash(const char *name);
+
 /* Plain centred message, e.g. first boot "Getting weather for KVKX". */
 void ui_show_message(const char *title, const char *body);
