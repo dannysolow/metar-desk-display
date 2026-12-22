@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include "lvgl.h"
 #include "metar_view.h"
+#include "quotes.h"
 #include "sun.h"
 #include "taf.h"
 
@@ -16,6 +17,8 @@ typedef struct {
 } ui_callbacks_t;
 
 void ui_init(const ui_callbacks_t *cb);
+
+#define UI_MAX_PAGES 4
 
 /* Which of the rotating screens is up (dots in the bottom strip). pages 0 hides them. */
 typedef struct {
@@ -33,6 +36,9 @@ void ui_show_taf(const taf_view_t *v, const char *source, const char *clock, con
 /* Daylight screen. place: "Potomac Airfield (KVKX)". */
 void ui_show_sun(const sun_view_t *v, const char *place, const char *clock, const char *date,
                  ui_pager_t pg);
+
+/* Rooster pilot with an aviation quote. */
+void ui_show_quote(const quote_t *q, const char *clock, const char *date, ui_pager_t pg);
 
 /* ssid: network it can't reach. last: e.g. "Last report was VFR at 6:35 PM." (may be "") */
 void ui_show_no_wifi(const char *icao, const char *time, const char *ssid, const char *last);

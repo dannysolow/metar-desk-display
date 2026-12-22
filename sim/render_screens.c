@@ -10,6 +10,7 @@
 #include "metar_fixtures.h"
 #include "metar_view.h"
 #include "greeting.h"
+#include "quotes.h"
 #include "sun.h"
 #include "taf.h"
 #include "ui.h"
@@ -82,7 +83,7 @@ int main(int argc, char **argv)
 
     ui_init(NULL);
 
-    ui_main_set_pager((ui_pager_t){ .page = 0, .pages = 3 });
+    ui_main_set_pager((ui_pager_t){ .page = 0, .pages = 4 });
     const fixture_t *fx;
     int n = fixtures_all(&fx);
     for (int i = 0; i < n; i++) {
@@ -115,7 +116,7 @@ int main(int argc, char **argv)
         metar_format_date(now, d, sizeof d);
         snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
         ui_show_taf(&tv, "Andrews (KADW) for Potomac Airfield", clock, date,
-                    (ui_pager_t){ .page = 1, .pages = 3 });
+                    (ui_pager_t){ .page = 1, .pages = 4 });
         render(disp, dir, "forecast");
     }
 
@@ -133,9 +134,17 @@ int main(int argc, char **argv)
             metar_format_date(cases[i].now, d, sizeof d);
             snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
             ui_show_sun(&sv, "Potomac Airfield (KVKX)", clock, date,
-                        (ui_pager_t){ .page = 2, .pages = 3 });
+                        (ui_pager_t){ .page = 2, .pages = 4 });
             render(disp, dir, cases[i].name);
         }
+    }
+
+    for (int i = 0; i < quotes_count(); i++) {
+        char name[24];
+        snprintf(name, sizeof name, "quote_%d", i + 1);
+        ui_show_quote(quote_get((unsigned)i), "3:10 PM", "Wed, Dec 9 \xC2\xB7 Eastern",
+                      (ui_pager_t){ .page = 3, .pages = 4 });
+        render(disp, dir, name);
     }
 
     ui_show_no_wifi("KVKX", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");
