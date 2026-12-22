@@ -113,7 +113,7 @@ static void clicked_screen(lv_event_t *e)
 /* ------------------------------------------------------------------ pager */
 
 typedef struct {
-    lv_obj_t *row, *dots[3];
+    lv_obj_t *row, *dots[UI_MAX_PAGES];
 } pager_t;
 
 static void pager_build(lv_obj_t *parent, pager_t *p)
@@ -123,7 +123,7 @@ static void pager_build(lv_obj_t *parent, pager_t *p)
     lv_obj_set_flex_flow(p->row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(p->row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(p->row, 8, 0);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < UI_MAX_PAGES; i++) {
         p->dots[i] = box(p->row);
         lv_obj_set_size(p->dots[i], 8, 8);
         lv_obj_set_style_radius(p->dots[i], 4, 0);
@@ -139,7 +139,7 @@ static void pager_set(pager_t *p, ui_pager_t pg)
         return;
     }
     lv_obj_remove_flag(p->row, LV_OBJ_FLAG_HIDDEN);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < UI_MAX_PAGES; i++) {
         if (i >= pg.pages) {
             lv_obj_add_flag(p->dots[i], LV_OBJ_FLAG_HIDDEN);
             continue;
@@ -440,28 +440,9 @@ typedef struct {
     pager_t pager;
 } frame_t;
 
-/* Header (title, subtitle, right note) and bottom strip (clock, date, dots, gear). */
-static void frame_build(frame_t *f, const char *title)
+/* Bottom strip: clock, date, dots, gear. */
+static void strip_build(frame_t *f)
 {
-    f->scr = make_screen();
-    lv_obj_add_event_cb(f->scr, clicked_screen, LV_EVENT_CLICKED, NULL);
-
-    lv_obj_t *head = box(f->scr);
-    lv_obj_set_pos(head, 0, 0);
-    lv_obj_set_size(head, SCR_W, 72);
-    lv_obj_set_style_pad_hor(head, 24, 0);
-    lv_obj_set_style_pad_top(head, 20, 0);
-    lv_obj_set_style_pad_column(head, 14, 0);
-    lv_obj_set_flex_flow(head, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(head, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_START);
-    f->title = label(head, &font_inter_600_28, C_VALUE);
-    lv_label_set_text(f->title, title);
-    f->sub = label(head, &font_inter_400_18, C_SUB);
-    lv_obj_set_style_pad_bottom(f->sub, 3, 0);
-    lv_obj_set_height(spacer(head), 1);
-    f->right = label(head, &font_inter_400_15, C_LABEL);
-    lv_obj_set_style_pad_bottom(f->right, 4, 0);
-
     lv_obj_t *strip = box(f->scr);
     lv_obj_set_pos(strip, 0, BODY_H);
     lv_obj_set_size(strip, SCR_W, STRIP_H);
@@ -490,6 +471,30 @@ static void frame_build(frame_t *f, const char *title)
     lv_obj_t *gl = label(gear, &lv_font_montserrat_20, C_SUB);
     lv_label_set_text(gl, LV_SYMBOL_SETTINGS);
     lv_obj_center(gl);
+}
+
+/* Header (title, subtitle, right note) and bottom strip (clock, date, dots, gear). */
+static void frame_build(frame_t *f, const char *title)
+{
+    f->scr = make_screen();
+    lv_obj_add_event_cb(f->scr, clicked_screen, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *head = box(f->scr);
+    lv_obj_set_pos(head, 0, 0);
+    lv_obj_set_size(head, SCR_W, 72);
+    lv_obj_set_style_pad_hor(head, 24, 0);
+    lv_obj_set_style_pad_top(head, 20, 0);
+    lv_obj_set_style_pad_column(head, 14, 0);
+    lv_obj_set_flex_flow(head, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(head, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_START);
+    f->title = label(head, &font_inter_600_28, C_VALUE);
+    lv_label_set_text(f->title, title);
+    f->sub = label(head, &font_inter_400_18, C_SUB);
+    lv_obj_set_style_pad_bottom(f->sub, 3, 0);
+    lv_obj_set_height(spacer(head), 1);
+    f->right = label(head, &font_inter_400_15, C_LABEL);
+    lv_obj_set_style_pad_bottom(f->right, 4, 0);
+    strip_build(f);
 }
 
 static void frame_set(frame_t *f, const char *sub, const char *right, const char *clock,
@@ -759,6 +764,67 @@ void ui_show_sun(const sun_view_t *v, const char *place, const char *clock, cons
     }
     lv_obj_invalidate(SN.arc);
     if (lv_screen_active() != SN.f.scr) lv_screen_load(SN.f.scr);
+}
+
+/* ---------------------------------------------------------------- quote screen */
+
+extern const lv_image_dsc_t quote_img; /* quote_img.c, from tools/gen_quote_art.py */
+
+#define Q_ART_W 320
+#define Q_PAD   32
+
+static struct {
+    frame_t f;
+    lv_obj_t *text, *by;
+} Q;
+
+static void build_quote(void)
+{
+    Q.f.scr = make_screen();
+    lv_obj_add_event_cb(Q.f.scr, clicked_screen, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *img = lv_image_create(Q.f.scr);
+    lv_image_set_src(img, &quote_img);
+    lv_obj_set_pos(img, 0, 0);
+    lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+
+    lv_obj_t *col = box(Q.f.scr);
+    lv_obj_set_pos(col, Q_ART_W, 0);
+    lv_obj_set_size(col, SCR_W - Q_ART_W, BODY_H);
+    lv_obj_set_style_pad_all(col, Q_PAD, 0);
+    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_t *who = label(col, &font_inter_600_13, C_LABEL);
+    lv_obj_set_style_text_letter_space(who, 1, 0);
+    lv_label_set_text(who, "WORDS FROM YOUR CO-PILOT");
+    spacer(col);
+    Q.text = label(col, &font_inter_700_36, C_VALUE);
+    lv_obj_set_width(Q.text, LV_PCT(100));
+    lv_obj_set_style_text_line_space(Q.text, 4, 0);
+    Q.by = label(col, &font_inter_400_18, 0xFDE68A);
+    lv_obj_set_width(Q.by, LV_PCT(100));
+    lv_obj_set_style_margin_top(Q.by, 20, 0);
+    spacer(col);
+    strip_build(&Q.f);
+}
+
+void ui_show_quote(const quote_t *q, const char *clock, const char *date, ui_pager_t pg)
+{
+    if (!Q.f.scr) build_quote();
+    char text[QUOTE_MAX_LEN + 8];
+    snprintf(text, sizeof text, "\xE2\x80\x9C%s\xE2\x80\x9D", q->text);
+    /* Long quotes drop a size so they never run into the edges. */
+    const lv_font_t *font = &font_inter_700_36;
+    lv_point_t sz;
+    lv_text_get_size(&sz, text, font, 0, 4, SCR_W - Q_ART_W - 2 * Q_PAD, LV_TEXT_FLAG_NONE);
+    if (sz.y > 230) font = &font_inter_600_28;
+    lv_obj_set_style_text_font(Q.text, font, 0);
+    set_text(Q.text, text);
+    set_text(Q.by, q->by);
+    if (q->by[0]) lv_obj_remove_flag(Q.by, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(Q.by, LV_OBJ_FLAG_HIDDEN);
+    set_text(Q.f.clock, clock);
+    set_text(Q.f.date, date);
+    pager_set(&Q.f.pager, pg);
+    if (lv_screen_active() != Q.f.scr) lv_screen_load(Q.f.scr);
 }
 
 /* ------------------------------------------------------------ no Wi-Fi screen */

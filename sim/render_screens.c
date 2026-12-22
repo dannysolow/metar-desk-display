@@ -10,6 +10,7 @@
 #include "metar_fixtures.h"
 #include "metar_view.h"
 #include "greeting.h"
+#include "quotes.h"
 #include "sun.h"
 #include "taf.h"
 #include "ui.h"
@@ -82,7 +83,7 @@ int main(int argc, char **argv)
 
     ui_init(NULL);
 
-    ui_main_set_pager((ui_pager_t){ .page = 0, .pages = 3 });
+    ui_main_set_pager((ui_pager_t){ .page = 0, .pages = 4 });
     const fixture_t *fx;
     int n = fixtures_all(&fx);
     for (int i = 0; i < n; i++) {
@@ -115,7 +116,7 @@ int main(int argc, char **argv)
         metar_format_date(now, d, sizeof d);
         snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
         ui_show_taf(&tv, "Andrews (KADW) for Potomac Airfield", clock, date,
-                    (ui_pager_t){ .page = 1, .pages = 3 });
+                    (ui_pager_t){ .page = 1, .pages = 4 });
         render(disp, dir, "forecast");
     }
 
@@ -133,8 +134,24 @@ int main(int argc, char **argv)
             metar_format_date(cases[i].now, d, sizeof d);
             snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", d);
             ui_show_sun(&sv, "Potomac Airfield (KVKX)", clock, date,
-                        (ui_pager_t){ .page = 2, .pages = 3 });
+                        (ui_pager_t){ .page = 2, .pages = 4 });
             render(disp, dir, cases[i].name);
+        }
+    }
+
+    /* Quote of the day: Christmas, a named quote and the longest one */
+    {
+        int longest = 0;
+        for (int i = 0; i < quotes_count(); i++)
+            if (strlen(quote_get(i)->text) > strlen(quote_get(longest)->text)) longest = i;
+        const quote_t *picks[] = { quote_for(1798221600), quote_for(1797516000), quote_get(longest) };
+        static const char *names[] = { "quote", "quote_first_flight", "quote_longest" };
+        static const char *dates[] = { "Fri, Dec 25", "Thu, Dec 17", "Wed, Dec 9" };
+        for (int i = 0; i < 3; i++) {
+            char date[48];
+            snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", dates[i]);
+            ui_show_quote(picks[i], "3:10 PM", date, (ui_pager_t){ .page = 3, .pages = 4 });
+            render(disp, dir, names[i]);
         }
     }
 

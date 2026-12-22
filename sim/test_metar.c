@@ -9,6 +9,7 @@
 #include "taf.h"
 #include "sun.h"
 #include "greeting.h"
+#include "quotes.h"
 
 static int s_fail;
 
@@ -464,6 +465,36 @@ static void test_sun(void)
     EXPECT_INT(v.highlight, 0);
 }
 
+static const quote_t *quote_on(int y, int m, int d, int hour)
+{
+    struct tm tm = { .tm_year = y - 1900, .tm_mon = m - 1, .tm_mday = d, .tm_hour = hour, .tm_isdst = -1 };
+    return quote_for(mktime(&tm));
+}
+
+static void test_quotes(void)
+{
+    EXPECT_INT(quotes_count(), 366);
+    int too_long = 0, repeats = 0;
+    for (int i = 0; i < quotes_count(); i++) {
+        if (strlen(quote_get(i)->text) > QUOTE_MAX_LEN) too_long++;
+        for (int j = 0; j < i; j++)
+            if (!strcmp(quote_get(i)->text, quote_get(j)->text)) repeats++;
+    }
+    EXPECT_INT(too_long, 0);
+    EXPECT_INT(repeats, 0);
+
+    EXPECT_INT(quote_on(2026, 12, 9, 0) == quote_on(2026, 12, 9, 23), 1);
+    EXPECT_INT(quote_on(2026, 12, 9, 23) == quote_on(2026, 12, 10, 0), 0);
+    /* Dates keep their quote in leap years, and only leap years show February 29. */
+    EXPECT_INT(quote_on(2027, 1, 1, 9) == quote_get(0), 1);
+    EXPECT_INT(quote_on(2028, 2, 29, 9) == quote_get(59), 1);
+    EXPECT_INT(quote_on(2027, 3, 1, 9) == quote_get(60), 1);
+    EXPECT_INT(quote_on(2028, 3, 1, 9) == quote_get(60), 1);
+    EXPECT_INT(quote_on(2026, 12, 31, 9) == quote_get(365), 1);
+    EXPECT_INT(strstr(quote_on(2026, 12, 25, 9)->text, "Merry Christmas") != NULL, 1);
+    EXPECT_INT(strstr(quote_on(2026, 12, 17, 9)->text, "Kitty Hawk") != NULL, 1);
+}
+
 int main(int argc, char **argv)
 {
     setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
@@ -476,6 +507,7 @@ int main(int argc, char **argv)
     test_taf(argc > 1 ? argv[1] : "fixtures/taf_kadw_kdca.json");
     test_sun();
     test_greeting();
+    test_quotes();
     if (s_fail) {
         fprintf(stderr, "%d failures\n", s_fail);
         return 1;

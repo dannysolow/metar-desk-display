@@ -23,6 +23,7 @@
 #include "metar_json.h"
 #include "metar_view.h"
 #include "greeting.h"
+#include "quotes.h"
 #include "sun.h"
 #include "taf.h"
 #include "ui.h"
@@ -55,8 +56,8 @@ static volatile bool s_req_setup, s_req_cancel, s_req_hw_test;
 static volatile int s_req_next;  /* taps not yet acted on */
 static TaskHandle_t s_app_task;
 
-/* Rotating screens: main weather, forecast (if there is one), daylight. */
-enum { PAGE_MAIN, PAGE_TAF, PAGE_SUN };
+/* Rotating screens: main weather, forecast (if there is one), daylight, quote. */
+enum { PAGE_MAIN, PAGE_TAF, PAGE_SUN, PAGE_QUOTE };
 #define MAIN_SHOW_S   20
 #define EXTRA_SHOW_S  10
 #define TAF_EVERY_S   (30 * 60)
@@ -172,8 +173,9 @@ static const char *label_for(const char *icao)
 
 static ui_pager_t pager_for(int page, bool has_taf, time_t now)
 {
-    ui_pager_t pg = { .pages = has_taf ? 3 : 2 };
-    pg.page = page == PAGE_MAIN ? 0 : page == PAGE_TAF ? 1 : (has_taf ? 2 : 1);
+    ui_pager_t pg = { .pages = has_taf ? 4 : 3 };
+    pg.page = page == PAGE_MAIN ? 0 : page == PAGE_TAF ? 1
+              : page == PAGE_SUN ? (has_taf ? 2 : 1) : (has_taf ? 3 : 2);
     return pg;
 }
 
@@ -193,6 +195,8 @@ static void render_extra(int page, time_t now, const taf_t *taf, const char *clo
         else
             snprintf(src, sizeof src, "%s (%s) for %s", lbl[0] ? lbl : taf->icao, taf->icao, s_cfg.home_name);
         ui_show_taf(&tv, src, clock, date, pg);
+    } else if (page == PAGE_QUOTE) {
+        ui_show_quote(quote_for(now), clock, date, pg);
     } else {
         sun_view_t sv;
         sun_view_build(s_cfg.home_lat, s_cfg.home_lon, now, &sv);
@@ -275,7 +279,8 @@ static void tapped(void)
 
 static int next_page(int page, time_t now)
 {
-    int next = page == PAGE_MAIN ? PAGE_TAF : page == PAGE_TAF ? PAGE_SUN : PAGE_MAIN;
+    int next = page == PAGE_MAIN ? PAGE_TAF : page == PAGE_TAF ? PAGE_SUN
+             : page == PAGE_SUN ? PAGE_QUOTE : PAGE_MAIN;
     if (next == PAGE_TAF && !current_taf(now)) next = PAGE_SUN;
     return next;
 }

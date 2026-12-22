@@ -19,7 +19,7 @@ add_library(cjson STATIC ${ROOT}/third_party/cJSON/cJSON.c)
 target_include_directories(cjson PUBLIC ${ROOT}/third_party/cJSON)
 
 add_library(metar STATIC ${ROOT}/components/metar/metar.c ${ROOT}/components/metar/metar_view.c
-    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/station.c ${ROOT}/components/metar/taf_view.c ${ROOT}/components/metar/sun.c ${ROOT}/components/metar/greeting.c
+    ${ROOT}/components/metar/metar_json.c ${ROOT}/components/metar/station.c ${ROOT}/components/metar/taf_view.c ${ROOT}/components/metar/sun.c ${ROOT}/components/metar/greeting.c ${ROOT}/components/metar/quotes.c
     ${ROOT}/components/metar/metar_fixtures.c)
 target_include_directories(metar PUBLIC ${ROOT}/components/metar/include)
 target_link_libraries(metar PRIVATE cjson)
@@ -27,7 +27,7 @@ target_link_libraries(metar PUBLIC m)
 target_compile_options(metar PRIVATE -Wall -Wextra -Werror)
 
 file(GLOB UI_FONTS ${ROOT}/components/ui/fonts/*.c)
-add_library(ui STATIC ${ROOT}/components/ui/ui.c ${ROOT}/components/ui/splash_img.c ${UI_FONTS})
+add_library(ui STATIC ${ROOT}/components/ui/ui.c ${ROOT}/components/ui/splash_img.c ${ROOT}/components/ui/quote_img.c ${UI_FONTS})
 target_include_directories(ui PUBLIC ${ROOT}/components/ui/include)
 target_link_libraries(ui PUBLIC lvgl metar)
 set_source_files_properties(${ROOT}/components/ui/ui.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-Wno-unused-parameter")
