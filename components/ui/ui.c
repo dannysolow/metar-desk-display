@@ -768,7 +768,7 @@ void ui_show_sun(const sun_view_t *v, const char *place, const char *clock, cons
 
 /* ---------------------------------------------------------------- quote screen */
 
-extern const lv_image_dsc_t rooster_img; /* rooster_img.c, from tools/gen_rooster.py */
+extern const lv_image_dsc_t quote_img; /* quote_img.c, from tools/gen_quote_art.py */
 
 #define Q_ART_W 320
 #define Q_PAD   32
@@ -783,7 +783,7 @@ static void build_quote(void)
     Q.f.scr = make_screen();
     lv_obj_add_event_cb(Q.f.scr, clicked_screen, LV_EVENT_CLICKED, NULL);
     lv_obj_t *img = lv_image_create(Q.f.scr);
-    lv_image_set_src(img, &rooster_img);
+    lv_image_set_src(img, &quote_img);
     lv_obj_set_pos(img, 0, 0);
     lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
 
@@ -794,7 +794,7 @@ static void build_quote(void)
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_t *who = label(col, &font_inter_600_13, C_LABEL);
     lv_obj_set_style_text_letter_space(who, 1, 0);
-    lv_label_set_text(who, "FIRST OFFICER NUGGET SAYS");
+    lv_label_set_text(who, "WORDS FROM YOUR CO-PILOT");
     spacer(col);
     Q.text = label(col, &font_inter_700_36, C_VALUE);
     lv_obj_set_width(Q.text, LV_PCT(100));
