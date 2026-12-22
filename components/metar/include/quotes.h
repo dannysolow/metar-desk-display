@@ -1,5 +1,6 @@
 #pragma once
-/* Short aviation quotes for the rooster screen. */
+/* Aviation quote of the day for the rooster screen. */
+#include <time.h>
 
 #define QUOTE_MAX_LEN 120
 
@@ -9,6 +10,7 @@ typedef struct {
 } quote_t;
 
 int quotes_count(void);
+const quote_t *quote_get(int index); /* 0 to quotes_count() - 1 */
 
-/* Any index is fine; it wraps around. */
-const quote_t *quote_get(unsigned index);
+/* Same quote all day, a different one each day (local date), cycling through the list. */
+const quote_t *quote_for(time_t now);

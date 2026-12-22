@@ -63,7 +63,6 @@ enum { PAGE_MAIN, PAGE_TAF, PAGE_SUN, PAGE_QUOTE };
 #define TAF_EVERY_S   (30 * 60)
 #define MAX_TAFS      2
 static int s_page = PAGE_MAIN;
-static unsigned s_quote;        /* moves on each time the quote screen comes up */
 static uint32_t s_fetch_ok, s_fetch_fail;
 static time_t s_fetch_ok_at;
 static time_t s_page_since;
@@ -197,7 +196,7 @@ static void render_extra(int page, time_t now, const taf_t *taf, const char *clo
             snprintf(src, sizeof src, "%s (%s) for %s", lbl[0] ? lbl : taf->icao, taf->icao, s_cfg.home_name);
         ui_show_taf(&tv, src, clock, date, pg);
     } else if (page == PAGE_QUOTE) {
-        ui_show_quote(quote_get(s_quote), clock, date, pg);
+        ui_show_quote(quote_for(now), clock, date, pg);
     } else {
         sun_view_t sv;
         sun_view_build(s_cfg.home_lat, s_cfg.home_lon, now, &sv);
@@ -286,12 +285,6 @@ static int next_page(int page, time_t now)
     return next;
 }
 
-static void advance(time_t now)
-{
-    s_page = next_page(s_page, now);
-    if (s_page == PAGE_QUOTE) s_quote++;
-}
-
 /* Moves to the next screen when its time is up, or at once on a tap; either way the
  * new screen gets its full time. Only while the weather is showing normally: other
  * states stay on their own screen. */
@@ -311,14 +304,14 @@ static void rotate(time_t now)
         return;
     }
     if (taps) {
-        while (taps--) advance(now);
+        while (taps--) s_page = next_page(s_page, now);
         s_page_since = now;
         s_dirty = true;
         return;
     }
     int show = s_page == PAGE_MAIN ? MAIN_SHOW_S : EXTRA_SHOW_S;
     if (now - s_page_since < show) return;
-    advance(now);
+    s_page = next_page(s_page, now);
     s_page_since = now;
     s_dirty = true;
 }
@@ -571,7 +564,6 @@ void app_start(void)
     ota_boot();
     s_pending = ota_pending_verify();
     s_ota_minute = (int)(esp_random() % 60);
-    s_quote = esp_random() % (unsigned)quotes_count(); /* a different one after each start */
     if (s_pending) ESP_LOGW(TAG, "first boot of %s; it must show weather to stay", esp_app_get_description()->version);
     setenv("TZ", s_cfg.tz, 1);
     tzset();

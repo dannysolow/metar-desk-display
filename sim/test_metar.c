@@ -9,6 +9,7 @@
 #include "taf.h"
 #include "sun.h"
 #include "greeting.h"
+#include "quotes.h"
 
 static int s_fail;
 
@@ -464,6 +465,21 @@ static void test_sun(void)
     EXPECT_INT(v.highlight, 0);
 }
 
+static void test_quotes(void)
+{
+    const time_t day = 1796828400; /* Wed Dec 9 2026, 10 AM EST */
+    int bad = 0;
+    for (int i = 0; i < quotes_count(); i++) {
+        const quote_t *q = quote_get(i);
+        if (strlen(q->text) > QUOTE_MAX_LEN || !q->by[0]) bad++;
+    }
+    EXPECT_INT(bad, 0);
+    const quote_t *q = quote_for(day);
+    EXPECT_INT(quote_for(day + 13 * 3600) == q, 1);    /* 11 PM, same day */
+    EXPECT_INT(quote_for(day + 15 * 3600) == q, 0);    /* 1 AM, next day */
+    EXPECT_INT(quote_for(day + 86400L * quotes_count()) == q, 1);
+}
+
 int main(int argc, char **argv)
 {
     setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
@@ -476,6 +492,7 @@ int main(int argc, char **argv)
     test_taf(argc > 1 ? argv[1] : "fixtures/taf_kadw_kdca.json");
     test_sun();
     test_greeting();
+    test_quotes();
     if (s_fail) {
         fprintf(stderr, "%d failures\n", s_fail);
         return 1;

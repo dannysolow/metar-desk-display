@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puts the supplied rooster pilot picture on a sky and writes it as an LVGL image.
+"""Puts the supplied rooster pilot picture on a dark backdrop and writes it as an LVGL image.
 
     python3 tools/gen_quote_art.py [preview.png]
 
@@ -11,34 +11,26 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from gen_splash import to_rgb565
 
 W, H = 320, 424
-SS = 4
-GROUND = 366        # y where the grass starts
+BG = np.array([11, 15, 20], np.float32)        # C_BG in ui.c
+LIGHT = np.array([104, 118, 136], np.float32)
 
 
 def background():
-    y = np.linspace(0, 1, H * SS)[:, None, None]
-    top, low = np.array([44, 104, 168]), np.array([176, 218, 236])
-    a = np.broadcast_to(top + (low - top) * y, (H * SS, W * SS, 3))
-    img = Image.fromarray(a.astype(np.uint8))
-    d = ImageDraw.Draw(img)
-
-    def oval(cx, cy, rx, ry, fill):
-        d.ellipse([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], fill=fill)
-
-    for cx, cy, k in ((62, 70, 1.0), (30, 292, 0.6), (290, 262, 0.7)):
-        for dx, dy, r in ((-26, 5, 15), (-6, -5, 21), (18, 1, 17), (34, 7, 11)):
-            oval(cx + dx * k, cy + dy * k, r * k, r * k, (232, 243, 249))
-    d.rectangle([0, GROUND * SS, W * SS, H * SS], fill=(86, 140, 84))
-    # Taxiway with a yellow centerline.
-    d.rectangle([0, (GROUND + 12) * SS, W * SS, H * SS], fill=(84, 90, 102))
-    d.rectangle([0, 412 * SS, W * SS, 416 * SS], fill=(236, 190, 70))
-    oval(178, 400, 88, 9, (62, 67, 78))     # shadow under the feet
-    return img.resize((W, H), Image.LANCZOS)
+    """The screen's own dark color with a soft, muted light behind the rooster."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.hypot((xx - 160) / 150, (yy - 205) / 205)
+    glow = np.clip(1 - d, 0, 1)
+    glow = (glow * glow * (3 - 2 * glow))[..., None]
+    a = BG + (LIGHT - BG) * glow
+    # Soft shadow under the feet.
+    s = np.exp(-(((xx - 172) / 80) ** 2 + ((yy - 400) / 8) ** 2))[..., None]
+    a = a * (1 - 0.6 * s)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def compose(root):
@@ -70,7 +62,12 @@ def rgb565(img):
     # gen_splash's converter works on full 800x480 frames.
     full = Image.new("RGB", (800, 480))
     full.paste(img, (0, 0))
-    return np.ascontiguousarray(to_rgb565(full)[:H, :W])
+    px = np.ascontiguousarray(to_rgb565(full)[:H, :W])
+    # Plain backdrop gets exactly the screen's color, undithered, so no edge shows.
+    r, g, b = (int(v) for v in BG)
+    plain = (np.abs(np.asarray(img, np.int16) - BG).max(axis=2) <= 1)
+    px[plain] = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
+    return px
 
 
 if __name__ == "__main__":

@@ -142,7 +142,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < quotes_count(); i++) {
         char name[24];
         snprintf(name, sizeof name, "quote_%d", i + 1);
-        ui_show_quote(quote_get((unsigned)i), "3:10 PM", "Wed, Dec 9 \xC2\xB7 Eastern",
+        ui_show_quote(quote_get(i), "3:10 PM", "Wed, Dec 9 \xC2\xB7 Eastern",
                       (ui_pager_t){ .page = 3, .pages = 4 });
         render(disp, dir, name);
     }
