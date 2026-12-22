@@ -35,6 +35,7 @@ static const char *TAG = "app";
 #define NO_WIFI_AFTER_S   20   /* before the first report */
 #define MAX_REPORTS       12
 #define HTTP_BUF          (32 * 1024)
+#define SETUP_FAIL_MS     15000     /* how long "couldn't open settings" stays up */
 #define SETUP_IDLE_S      (15 * 60) /* close setup if the phone never shows up */
 #define RESTART_AFTER_MS  8000      /* after saving, so the phone can read the result */
 #define OTA_BOOT_DELAY_S  120       /* first update check after start */
@@ -378,7 +379,23 @@ static void show_saved_cb(void *arg)
 static void show_wait_cb(void *arg)
 {
     (void)arg;
-    ui_show_message("Starting setup\xE2\x80\xA6", "Looking for Wi-Fi networks nearby.");
+    char body[96];
+    snprintf(body, sizeof body, "Looking for Wi-Fi networks nearby.\nv%s", esp_app_get_description()->version);
+    ui_show_message("Starting setup\xE2\x80\xA6", body);
+}
+
+/* The version and memory are normally on the setup screen, so show them here too. */
+static void show_setup_failed_cb(void *arg)
+{
+    const portal_info_t *p = arg;
+    char body[256];
+    snprintf(body, sizeof body,
+             "Unplug the display, plug it back in, and try again.\n"
+             "v%s \xC2\xB7 %s \xC2\xB7 heap %u big %u",
+             esp_app_get_description()->version, p->err,
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
+    ui_show_message("Settings couldn\xE2\x80\x99t open", body);
 }
 
 /* Setup requests from the screen, and progress from the phone. */
@@ -395,6 +412,8 @@ static void handle_setup(void)
             if (portal_start(&info)) {
                 show_locked(show_setup_cb, &info);
             } else {
+                show_locked(show_setup_failed_cb, &info);
+                vTaskDelay(pdMS_TO_TICKS(SETUP_FAIL_MS));
                 s_in_setup = false;
                 s_dirty = true;
             }

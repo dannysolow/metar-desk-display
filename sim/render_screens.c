@@ -173,5 +173,11 @@ int main(int argc, char **argv)
 
     ui_show_message("Getting weather for KVKX", "Connected to HomeNetwork. This takes a few seconds.");
     render(disp, dir, "message_first_boot");
+    ui_show_message("Starting setup\xE2\x80\xA6", "Looking for Wi-Fi networks nearby.\nv0.0.14");
+    render(disp, dir, "setup_starting");
+    ui_show_message("Settings couldn\xE2\x80\x99t open",
+                    "Unplug the display, plug it back in, and try again.\n"
+                    "v0.0.14 \xC2\xB7 web page: ESP_ERR_HTTPD_TASK \xC2\xB7 heap 24 big 7");
+    render(disp, dir, "setup_failed");
     return 0;
 }
