@@ -464,7 +464,7 @@ static esp_err_t h_redirect(httpd_req_t *req)
     return httpd_resp_sendstr(req, "Weather display setup");
 }
 
-static bool start_http(void)
+static esp_err_t start_http(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.uri_match_fn = httpd_uri_match_wildcard;
@@ -472,7 +472,8 @@ static bool start_http(void)
     cfg.max_open_sockets = 7;
     cfg.stack_size = 8192;
     cfg.core_id = 0;
-    if (httpd_start(&s_httpd, &cfg) != ESP_OK) return false;
+    esp_err_t err = httpd_start(&s_httpd, &cfg);
+    if (err != ESP_OK) return err;
     const httpd_uri_t uris[] = {
         { .uri = "/", .method = HTTP_GET, .handler = h_page },
         { .uri = "/info", .method = HTTP_GET, .handler = h_info },
@@ -481,7 +482,7 @@ static bool start_http(void)
         { .uri = "/*", .method = HTTP_GET, .handler = h_redirect },
     };
     for (size_t i = 0; i < sizeof uris / sizeof uris[0]; i++) httpd_register_uri_handler(s_httpd, &uris[i]);
-    return true;
+    return ESP_OK;
 }
 
 /* --------------------------------------------------------------- control */
@@ -513,9 +514,11 @@ bool portal_start(portal_info_t *info)
     ap.ap.channel = s_n_nets ? s_nets[0].channel : 6;
     ap.ap.authmode = WIFI_AUTH_WPA2_PSK;
     ap.ap.max_connection = 2;
-    esp_wifi_set_mode(WIFI_MODE_APSTA);
-    if (esp_wifi_set_config(WIFI_IF_AP, &ap) != ESP_OK) {
-        ESP_LOGE(TAG, "AP config failed");
+    esp_err_t err = esp_wifi_set_mode(WIFI_MODE_APSTA);
+    if (err == ESP_OK) err = esp_wifi_set_config(WIFI_IF_AP, &ap);
+    if (err != ESP_OK) {
+        snprintf(info->err, sizeof info->err, "hotspot: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "%s", info->err);
         esp_wifi_set_mode(WIFI_MODE_STA);
         net_set_paused(false);
         return false;
@@ -532,8 +535,10 @@ bool portal_start(portal_info_t *info)
 
     s_dns_stop = false;
     xTaskCreatePinnedToCore(dns_task, "dns", 3072, NULL, 3, &s_dns_task, 0);
-    if (!start_http()) {
-        ESP_LOGE(TAG, "http server failed");
+    err = start_http();
+    if (err != ESP_OK) {
+        snprintf(info->err, sizeof info->err, "web page: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "%s", info->err);
         portal_stop();
         return false;
     }

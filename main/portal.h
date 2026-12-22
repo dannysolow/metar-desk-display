@@ -19,6 +19,7 @@ typedef struct {
     char pass[16];
     char url[32];
     char qr[96];      /* WIFI: payload for the QR code */
+    char err[64];     /* why portal_start failed, e.g. "web page: ESP_ERR_HTTPD_TASK" */
 } portal_info_t;
 
 /* Blocking for ~3 s (scans first). Call from a normal task, not the LVGL task. */
