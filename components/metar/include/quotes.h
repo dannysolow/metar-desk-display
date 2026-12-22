@@ -6,11 +6,11 @@
 
 typedef struct {
     const char *text; /* without quotation marks */
-    const char *by;
+    const char *by;   /* "" for lines written for this display */
 } quote_t;
 
 int quotes_count(void);
 const quote_t *quote_get(int index); /* 0 to quotes_count() - 1 */
 
-/* Same quote all day, a different one each day (local date), cycling through the list. */
+/* The quote for the local date: the same one all day, and the same one every year. */
 const quote_t *quote_for(time_t now);

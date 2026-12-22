@@ -139,12 +139,20 @@ int main(int argc, char **argv)
         }
     }
 
-    for (int i = 0; i < quotes_count(); i++) {
-        char name[24];
-        snprintf(name, sizeof name, "quote_%d", i + 1);
-        ui_show_quote(quote_get(i), "3:10 PM", "Wed, Dec 9 \xC2\xB7 Eastern",
-                      (ui_pager_t){ .page = 3, .pages = 4 });
-        render(disp, dir, name);
+    /* Quote of the day: Christmas, a named quote and the longest one */
+    {
+        int longest = 0;
+        for (int i = 0; i < quotes_count(); i++)
+            if (strlen(quote_get(i)->text) > strlen(quote_get(longest)->text)) longest = i;
+        const quote_t *picks[] = { quote_for(1798221600), quote_for(1797516000), quote_get(longest) };
+        static const char *names[] = { "quote", "quote_first_flight", "quote_longest" };
+        static const char *dates[] = { "Fri, Dec 25", "Thu, Dec 17", "Wed, Dec 9" };
+        for (int i = 0; i < 3; i++) {
+            char date[48];
+            snprintf(date, sizeof date, "%s \xC2\xB7 Eastern", dates[i]);
+            ui_show_quote(picks[i], "3:10 PM", date, (ui_pager_t){ .page = 3, .pages = 4 });
+            render(disp, dir, names[i]);
+        }
     }
 
     ui_show_no_wifi("KVKX", "6:47 PM", "HomeNetwork", "Last report was VFR at 6:35 PM.");

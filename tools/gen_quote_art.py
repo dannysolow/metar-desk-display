@@ -16,7 +16,7 @@ from PIL import Image
 from gen_splash import to_rgb565
 
 W, H = 320, 424
-BG = np.array([11, 15, 20], np.float32)        # C_BG in ui.c
+BG = np.array([9, 12, 17], np.float32)         # C_BG in ui.c, as the 16-bit panel shows it
 LIGHT = np.array([104, 118, 136], np.float32)
 
 

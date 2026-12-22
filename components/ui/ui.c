@@ -819,6 +819,8 @@ void ui_show_quote(const quote_t *q, const char *clock, const char *date, ui_pag
     lv_obj_set_style_text_font(Q.text, font, 0);
     set_text(Q.text, text);
     set_text(Q.by, q->by);
+    if (q->by[0]) lv_obj_remove_flag(Q.by, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(Q.by, LV_OBJ_FLAG_HIDDEN);
     set_text(Q.f.clock, clock);
     set_text(Q.f.date, date);
     pager_set(&Q.f.pager, pg);
