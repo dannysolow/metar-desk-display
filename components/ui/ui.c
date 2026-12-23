@@ -819,7 +819,7 @@ void ui_show_quote(const quote_t *q, const char *clock, const char *date, ui_pag
     lv_obj_set_style_text_font(Q.text, font, 0);
     set_text(Q.text, text);
     char by[64];
-    snprintf(by, sizeof by, "\xE2\x80\x93 %s", q->by); /* en dash: the fonts have no em dash */
+    snprintf(by, sizeof by, "\xE2\x80\x94 %s", q->by);
     set_text(Q.by, by);
     set_text(Q.f.clock, clock);
     set_text(Q.f.date, date);

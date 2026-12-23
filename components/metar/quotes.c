@@ -1,407 +1,310 @@
 #include "quotes.h"
 
-/* One for each day of the year, January 1 to December 31, February 29 included.
- * COPILOT lines were written for this display, in the voice of the rooster in the picture;
- * on anniversaries the credit also gives the year. Named quotes are public domain:
- * Wilbur Wright's letter to Octave Chanute (May 13, 1900) and "Some Aeronautical
- * Experiments" (1901), Tennyson's "Locksley Hall", and the King James Bible. Sayings with
- * no known author are credited as such, not to whoever they are usually pinned on. */
-#define COPILOT "Your co-pilot"
-#define DOT     " \xC2\xB7 "
-#define SAYING  "Pilots\xE2\x80\x99 saying"
+/* Real quotes only, each with the person or publication it comes from. The comment above a
+ * quote is its source. Most were found in, and checked against, the sourced collection at
+ * aviationquotations.com; do not add one that has no traceable source. Some are a complete
+ * sentence taken from a longer passage. */
 
+/* Shown one a day, in this order, over and over. */
 static const quote_t QUOTES[] = {
-    /* January */
-    { "New year, same runway. Happy New Year, Captain.", COPILOT },
-    { "Every flight plan is a short story with fuel in it.", COPILOT },
-    { "Grass runways are nature\xE2\x80\x99" "s way of saying welcome back.", COPILOT },
-    { "Old airplanes smell like fuel, leather and good decisions.", COPILOT },
-    { "Let the airplane fly. You are there to make suggestions.", COPILOT },
-    { "Chickens hold the record for shortest scheduled flights.", COPILOT },
-    { "Tie it down like you want to see it again.", COPILOT },
-    { "Winter air: free lift, cold feet.", COPILOT },
-    { "A rainbow from the air is a full circle. Worth the ticket.", COPILOT },
-    { "A gust is the wind clearing its throat.", COPILOT },
-    { "Takeoffs are optional. Landings are mandatory.", SAYING },
-    { "Wind check, scarf check, snack check.", COPILOT },
-    { "A slow taxi is still a kind of flying.", COPILOT },
-    { "The secret to a soft landing is a secret.", COPILOT },
-    { "Snow makes every field look like a runway. Do not fall for it.", COPILOT },
-    { "Every pilot has a favorite runway. It is usually the first one.", COPILOT },
-    { "The far end of the runway is not the place to begin planning.", COPILOT },
-    { "The second best stories begin with: we waited for it to clear.", COPILOT },
-    { "I squawked, but apparently they meant four numbers.", COPILOT },
-    { "Smile. The tower has binoculars.", COPILOT },
-    { "A sky full of contrails is just people going to see people.", COPILOT },
-    { "I pressed nothing. Whatever it was, I pressed nothing.", COPILOT },
-    { "The horizon is always level. It is us that tilts.", COPILOT },
-    { "My feathers are certified for decorative use only.", COPILOT },
-    { "I came for the view and stayed because I cannot reach the handle.", COPILOT },
-    { "Do not count your landings before they are hatched.", COPILOT },
-    { "The beacon goes green, white, green, white. It has been like this all night.", COPILOT },
-    { "It is possible to fly without motors, but not without knowledge and skill.", "Wilbur Wright, 1900" },
-    { "Nobody has ever regretted checking the oil.", COPILOT },
-    { "There are no shortcuts in a preflight, only surprises later.", COPILOT },
-    { "Today\xE2\x80\x99" "s goal: equal numbers of takeoffs and landings.", COPILOT },
-    /* February */
-    { "Mountains do not move over. Plan accordingly.", COPILOT },
-    { "It is not hoarding if they are sectional charts.", COPILOT },
-    { "Slow down for the turn and speed up for the pie.", COPILOT },
-    { "Home is the airport with your car at it.", COPILOT },
-    { "A good day has at least one good chirp of the tires.", COPILOT },
-    { "The nicest thing one pilot can say to another: after you.", COPILOT },
-    { "I am not flapping. I am providing a second opinion.", COPILOT },
-    { "I wanted the window seat. Turns out they are all window seats.", COPILOT },
-    { "The river knows the way to the bay. Follow it for a while.", COPILOT },
-    { "The tower sees all. The tower forgives most.", COPILOT },
-    { "One more trip around the pattern never hurt anybody\xE2\x80\x99" "s mood.", COPILOT },
-    { "A smooth flight starts the evening before.", COPILOT },
-    { "There are old pilots and there are bold pilots, but there are no old, bold pilots.", SAYING },
-    { "I love you more than tailwinds. That is a lot.", COPILOT },
-    { "Fly often enough and even the potholes look small.", COPILOT },
-    { "Every takeoff is an act of optimism with a checklist.", COPILOT },
-    { "Fog is a cloud that came to the airport to see what all the fuss is about.", COPILOT },
-    { "Altitude makes everything look organized.", COPILOT },
-    { "I have the controls. Correction: I have a cup holder.", COPILOT },
-    { "John Glenn orbited the Earth three times. I once circled a barn.", COPILOT DOT "This day in 1962" },
-    { "The early bird gets the smooth air.", COPILOT },
-    { "The snack cart is me.", COPILOT },
-    { "Pitot cover off. Ask me how I know.", COPILOT },
-    { "Smooth air is just turbulence being polite.", COPILOT },
-    { "If you hear crowing on the radio, that was a test.", COPILOT },
-    { "I thought METAR was a space rock.", COPILOT },
-    { "Pick a point on the horizon and be nice to it.", COPILOT },
-    { "A walkaround is a stroll with consequences.", COPILOT },
-    { "An extra day. Somebody fuel the airplane.", COPILOT },
-    /* March */
-    { "I called the tower to say good morning. They asked who gave me a radio.", COPILOT },
-    { "We do not call it lost. We call it sightseeing.", COPILOT },
-    { "They shall mount up with wings as eagles.", "Isaiah 40:31" },
-    { "A crosswind is the wind asking whether you are paying attention.", COPILOT },
-    { "A quiet engine is only good news in the hangar.", COPILOT },
-    { "If the seat slides back, that was the seat. Lock the seat.", COPILOT },
-    { "I would never leave you, Captain. The door is very complicated.", COPILOT },
-    { "You do not have to go far to get away. Three thousand feet will do it.", COPILOT },
-    { "There is no rush hour at two thousand feet.", COPILOT },
-    { "Radio silence is golden. So am I, around the neck.", COPILOT },
-    { "A calm wind favors the runway nearest the coffee.", COPILOT },
-    { "The wing does the work. The propeller takes the credit.", COPILOT },
-    { "Hold short means hold short. I learned that one twice.", COPILOT },
-    { "I was told there would be peanuts.", COPILOT },
-    { "I licked the windshield. It is clear.", COPILOT },
-    { "A penguin told me it is all about the outfit.", COPILOT },
-    { "Every day above ground is good. So is every day above the ground.", COPILOT },
-    { "Left rudder, right rudder. I only have the two feet.", COPILOT },
-    { "If you push the stick forward, the houses get bigger.", SAYING },
-    { "Spring: when the birds, the bugs and the crosswinds come back.", COPILOT },
-    { "Every chart has a crease exactly where you are.", COPILOT },
-    { "The shortest distance between two points is usually restricted airspace.", COPILOT },
-    { "The moving map stopped moving. So did we. Excellent parking.", COPILOT },
-    { "The control lock is not a feature you enjoy in the air.", COPILOT },
-    { "My call sign is Pardon Me.", COPILOT },
-    { "I rehearsed my announcement: we have arrived somewhere.", COPILOT },
-    { "The best seat in the house has a yoke in front of it.", COPILOT },
-    { "Roger means I heard you. It does not mean I understood.", COPILOT },
-    { "A headset hides a lot of singing.", COPILOT },
-    { "I have never missed a landing. Some of them have missed me.", COPILOT },
-    { "From up here you can\xE2\x80\x99" "t see a single unread email.", COPILOT },
-    /* April */
-    { "I have the controls. April Fools. Please take the controls.", COPILOT },
-    { "My favorite approach is the one with lunch at the end.", COPILOT },
-    { "Every cloud has a base. Know what it is.", COPILOT },
-    { "Lift, weight, thrust, drag and one nervous bird.", COPILOT },
-    { "The propeller goes around so the pilot does not have to.", COPILOT },
-    { "If you are looking for perfect safety, you will do well to sit on a fence and watch the birds.", "Wilbur Wright, 1901" },
-    { "A long final is a good time to be grateful.", COPILOT },
-    { "A flight with nothing to report is a very good flight.", COPILOT },
-    { "Three things to watch: airspeed, altitude and me near the buttons.", COPILOT },
-    { "Give the controls a light touch. They are not trying to escape.", COPILOT },
-    { "The runway numbers are not a score. I was doing very well, too.", COPILOT },
-    { "Yuri Gagarin went to space and was back in under two hours.", COPILOT DOT "This day in 1961" },
-    { "My flight review said: enthusiastic.", COPILOT },
-    { "I do not snore. That is a radial engine.", COPILOT },
-    { "The airplane is never late. It is wherever it is.", COPILOT },
-    { "Happy birthday, Wilbur Wright. Thank you for the wings.", COPILOT DOT "Born this day in 1867" },
-    { "I keep both eyes on the sky. Not the same part of it.", COPILOT },
-    { "A good pilot is always learning. I am mostly pecking.", COPILOT },
-    { "Your passengers will forget the route and remember the landing.", COPILOT },
-    { "Cockpit is a word I take very personally.", COPILOT },
-    { "I have thirteen seconds of solo time and I am proud of each one.", COPILOT },
-    { "A small airplane can hold a very large afternoon.", COPILOT },
-    { "You never really own an airplane. You just feed it.", COPILOT },
-    { "Aviate, navigate, communicate. In that order.", SAYING },
-    { "Hangar flying burns no fuel and has perfect weather.", COPILOT },
-    { "Nothing says I love you like I filled the tanks.", COPILOT },
-    { "Look where you want to go. The airplane is a good listener.", COPILOT },
-    { "I have concerns, but none of them are about you, Captain.", COPILOT },
-    { "I waved at the ground. The ground was busy.", COPILOT },
-    { "Wings level. Comb level. Expectations level.", COPILOT },
-    /* May */
-    { "Checklists are for the days you feel sure.", COPILOT },
-    { "It was not a bounce. It was an encore.", COPILOT },
-    { "Sunsets are free above the haze.", COPILOT },
-    { "Fuel gauges are opinions. Dipsticks are facts.", COPILOT },
-    { "Always know where the wind is coming from. I use my tail.", COPILOT },
-    { "Barnstormers had no autopilot. They had barns.", COPILOT },
-    { "Do not swat the wasp on final.", COPILOT },
-    { "A pilot without a pen is a passenger.", COPILOT },
-    { "Some landings are arrivals. Some arrivals are announcements.", COPILOT },
-    { "If you can see the far shore, it was a good idea. If not, it still might be lunch.", COPILOT },
-    { "Any landing you can walk away from is a good one.", SAYING },
-    { "I run a tight ship. I am told this is an airplane.", COPILOT },
-    { "Blue side up. I wrote it on my wing.", COPILOT },
-    { "A checklist is a friend who never gets bored of you.", COPILOT },
-    { "A steep turn is a slow way to see your own tail.", COPILOT },
-    { "I asked for vectors. They asked for my name again.", COPILOT },
-    { "The airplane does not know what day it is. It still expects a walkaround.", COPILOT },
-    { "A tailwheel keeps you humble in both directions.", COPILOT },
-    { "The shadow of the airplane always arrives right on time.", COPILOT },
-    { "Charles Lindbergh left New York for Paris. He packed sandwiches.", COPILOT DOT "This day in 1927" },
-    { "Lindbergh landed in Paris after thirty-three and a half hours. Now that is a long final.", COPILOT DOT "This day in 1927" },
-    { "You can love an airplane that does not love your wallet.", COPILOT },
-    { "The perfect cruise altitude is wherever the bumps are not.", COPILOT },
-    { "The windsock and I are both easily excited.", COPILOT },
-    { "I read the whole manual. It has a surprising number of numbers.", COPILOT },
-    { "I said clear prop and everybody left. Very powerful.", COPILOT },
-    { "An unhurried pilot is a beautiful thing.", COPILOT },
-    { "Preflight is just a hug with a checklist.", COPILOT },
-    { "For some years I have been afflicted with the belief that flight is possible to man.", "Wilbur Wright, 1900" },
-    { "Slips are legal in airplanes and embarrassing on ice.", COPILOT },
-    { "An airplane at rest is a promise.", COPILOT },
-    /* June */
-    { "A good instructor is quiet at exactly the right time.", COPILOT },
-    { "Tomorrow: more sky.", COPILOT },
-    { "I asked how high is up. The controller said: standby.", COPILOT },
-    { "An empty sky is the best kind of to-do list.", COPILOT },
-    { "Carb heat: because even engines dislike a cold breakfast.", COPILOT },
-    { "Ice belongs in the cooler.", COPILOT },
-    { "The altimeter goes up and down. So does my confidence.", COPILOT },
-    { "Your eyes lie in the clouds. The gyros have no imagination.", COPILOT },
-    { "There is no such thing as too much runway in front of you.", COPILOT },
-    { "Look outside. That is where they keep the sky.", COPILOT },
-    { "Chocks: small wedges, large peace of mind.", COPILOT },
-    { "VFR: very fine for roosters.", COPILOT },
-    { "You can always tell a pilot at a party. They will tell you first.", COPILOT },
-    { "Speed is life. Altitude is life insurance.", SAYING },
-    { "Alcock and Brown finished the first nonstop Atlantic flight, nose down in a bog. It counts.", COPILOT DOT "This day in 1919" },
-    { "Point the nose at the horizon and let the worries fall behind.", COPILOT },
-    { "If it feels rushed, it is.", COPILOT },
-    { "Fuel: full. Oil: good. Rooster: emotionally ready.", COPILOT },
-    { "You cannot polish a runway, but you can polish an approach.", COPILOT },
-    { "An airport is a place where the road gives up and goes vertical.", COPILOT },
-    { "Somewhere above the overcast it is a beautiful day.", COPILOT },
-    { "My best angle of climb is my left side.", COPILOT },
-    { "A full tank and an empty afternoon. That is the dream.", COPILOT },
-    { "Look up at least once today. It is all still there.", COPILOT },
-    { "Good radio calls are like good corn: short and in a row.", COPILOT },
-    { "Taxi like the wings are wider than you think. They are.", COPILOT },
-    { "The tail follows the nose. The scarf follows the tail.", COPILOT },
-    { "The best shortcut home is a tailwind.", COPILOT },
-    { "A little back pressure, a little patience, a little chirp from the tires.", COPILOT },
-    { "Always thank the line crew. They know where the fuel is.", COPILOT },
-    /* July */
-    { "Nothing is as useless as the runway behind you.", SAYING },
-    { "Pilots do not get older. They just accumulate hours.", COPILOT },
-    { "Someday you will miss this bumpy little airplane.", COPILOT },
-    { "Happy Fourth. Please admire the fireworks from the ground.", COPILOT },
-    { "Clouds look soft. That is how they get you.", COPILOT },
-    { "Vx, Vy, V me?", COPILOT },
-    { "I asked the wind for directions. It gave me a heading and a speed.", COPILOT },
-    { "Do the math on the ground. The air is busy.", COPILOT },
-    { "Birds do this without a license. Show-offs.", COPILOT },
-    { "I thought pitch and power was a law firm.", COPILOT },
-    { "Trim is the airplane agreeing with you.", COPILOT },
-    { "Nothing sharpens the eyes like being number two behind traffic you cannot see.", COPILOT },
-    { "Some days the best flight is a long look at a parked airplane.", COPILOT },
-    { "The windsock never lies. It only exaggerates.", COPILOT },
-    { "Summer haze is the sky wearing a sweater in the wrong season.", COPILOT },
-    { "Clean windshield, clear mind.", COPILOT },
-    { "If you want to feel rich, look at a sunrise. If you want to feel poor, look at an annual.", COPILOT },
-    { "You can\xE2\x80\x99" "t rush a run-up.", COPILOT },
+    /* Sport Aviation, June 2014 */
+    { "If you are bored flying, your standards are too low.", "Lauran Paine Jr., 2014" },
+    /* The Spirit of St. Louis, 1953 */
+    { "Sometimes, the world from above seems too beautiful, too wonderful, too distant for human eyes to see.", "Charles Lindbergh, 1953" },
+    /* Letter to nephew Jimmy, April 1943 */
+    { "Just remember always that flying is fine, and it gets better but you\xE2\x80\x99ve got to stay alive to enjoy it.", "William Faulkner, 1943" },
+    /* Woman Into Space, 1963 */
+    { "Even before the old Taylorcraft had reached 300 feet, I recognized that the sky would be my home.", "Jerrie Cobb, 1963" },
+    /* The Little White Bird, 1902 */
+    { "The moment you doubt whether you can fly, you cease for ever to be able to do it.", "J. M. Barrie, 1902" },
+    /* AOPA Pilot, February 2003 */
+    { "Talking about airplanes is a very pleasant mental disease.", "Sergei Sikorsky, 2003" },
+    /* Locksley Hall, 1842 */
     { "Pilots of the purple twilight, dropping down with costly bales.", "Alfred, Lord Tennyson, 1842" },
-    { "The Eagle landed on the Moon. No tower, no windsock, no problem.", COPILOT DOT "This day in 1969" },
-    { "Nobody looks up as often as somebody who has been there.", COPILOT },
-    { "The door will open the one day you are wearing a tie.", COPILOT },
-    { "Fair skies are wasted on the indoors.", COPILOT },
-    { "Happy birthday, Amelia Earhart. The sky still looks up to you.", COPILOT DOT "Born this day in 1897" },
-    { "Louis Bleriot flew the English Channel. He landed hard and was famous by lunch.", COPILOT DOT "This day in 1909" },
-    { "Somebody mowed the runway edges today. Thank them.", COPILOT },
-    { "If the birds are walking, ask them why.", COPILOT },
-    { "Climb is a mood.", COPILOT },
-    { "Somebody out there is about to take a first flying lesson. Lucky.", COPILOT },
-    { "Say again? I was looking at a cow.", COPILOT },
-    { "You cannot see the wind, but the grass will tell on it.", COPILOT },
-    /* August */
-    { "Ident? I am the one with the comb.", COPILOT },
-    { "Every flight is a good flight if you learned something and kept the paint.", COPILOT },
-    { "Night flying: all the stars, twice, if there is a lake.", COPILOT },
-    { "The nav log and the actual flight should at least be cousins.", COPILOT },
-    { "I do my own stunts. None of them on purpose.", COPILOT },
-    { "A short field is only short if you are long.", COPILOT },
-    { "Airspeed, altitude or brains: you always need at least two.", SAYING },
-    { "Turn off the lights, close the hangar, look back once.", COPILOT },
-    { "Every landing light is a small star going home.", COPILOT },
-    { "Coffee first, then altitude.", COPILOT },
-    { "Keep your eyes moving. Keep your beak shut.", COPILOT },
-    { "You are never too old to make airplane noises.", COPILOT },
-    { "I found a loose screw. It turns out it was a worm.", COPILOT },
-    { "My first solo was a fence. My second was also a fence.", COPILOT },
-    { "Do not name the bumps. They will come back.", COPILOT },
-    { "The airplane has a lift-to-drag ratio. I have a drag ratio.", COPILOT },
-    { "One hand for the throttle, one for the yoke, none for the phone.", COPILOT },
-    { "I would like to report a bird on the runway. It is me.", COPILOT },
-    { "Happy National Aviation Day, and happy birthday, Orville Wright.", COPILOT DOT "Born this day in 1871" },
-    { "You learn a lot about a person by how they fold a chart.", COPILOT },
-    { "I have two wings and I still needed a ride.", COPILOT },
-    { "I counted the wheels. There were some.", COPILOT },
-    { "We make a good team. You fly and I am also here.", COPILOT },
-    { "It\xE2\x80\x99" "s better to be down here wishing you were up there than up there wishing you were down here.", SAYING },
-    { "Practice slow flight. Life is mostly slow flight.", COPILOT },
-    { "Fly high, land soft, tip the diner.", COPILOT },
-    { "Slow is smooth. Smooth is quiet. Quiet passengers are happy passengers.", COPILOT },
-    { "Be the calm voice on somebody\xE2\x80\x99" "s busy frequency.", COPILOT },
-    { "A bounced landing is two landings. Log one.", COPILOT },
-    { "Rudder: the pedal that is not a brake, a clutch or a suggestion.", COPILOT },
-    { "Rule one: look good. Rule two: look for traffic. Reverse those.", COPILOT },
-    /* September */
-    { "A stable approach is a love letter to the runway.", COPILOT },
-    { "I do not have a fear of heights. I have a respect for floors.", COPILOT },
-    { "What goes up should have a plan for the other part.", COPILOT },
-    { "I tried to file a flight plan. The file did not enjoy it.", COPILOT },
-    { "The best view of home is the one from pattern altitude.", COPILOT },
-    { "The stars are out all day. They are only shy.", COPILOT },
-    { "I am rated for sunrise, breakfast and light panic.", COPILOT },
-    { "I ran the numbers. They got away.", COPILOT },
-    { "My turn to fly. No? Tomorrow, then.", COPILOT },
-    { "The propeller is just a big fan that keeps the pilot cool.", SAYING },
-    { "Descend early and arrive relaxed.", COPILOT },
-    { "Even the wind calms down in the evening.", COPILOT },
-    { "Remove before flight. Good advice for ribbons and grudges.", COPILOT },
-    { "Teach someone to fly and they will never again have a free Saturday.", COPILOT },
-    { "Honk once for left, twice for right. No, that is geese.", COPILOT },
-    { "There is a reason the seat belts are on this side of the sky.", COPILOT },
-    { "I put on the headset and now everyone sounds important.", COPILOT },
-    { "A tidy cockpit is a fast cockpit.", COPILOT },
-    { "Ducks have better gear for this. I have better hair.", COPILOT },
-    { "Trust your instruments. Do not trust mine. Mine is a beak.", COPILOT },
-    { "A good copilot says little, sees everything and holds the snacks.", COPILOT },
-    { "It is hard to worry and look at a cloud street at the same time.", COPILOT },
-    { "I crossed the road to get to the airport.", COPILOT },
-    { "The ground is patient. Take your time.", COPILOT },
-    { "I volunteered to be the ground crew. I am very good at ground.", COPILOT },
-    { "Good judgment comes from experience, and experience comes from bad judgment.", SAYING },
-    { "A pilot\xE2\x80\x99" "s watch is always right. A pilot\xE2\x80\x99" "s lunch is always late.", COPILOT },
-    { "Always leave yourself an out. I use the coop door.", COPILOT },
-    { "My ears popped. Do I have ears?", COPILOT },
-    { "Good things come to those who go around.", COPILOT },
-    /* October */
-    { "The autopilot and I have an understanding. It does not understand me.", COPILOT },
-    { "There is always one more knob than you have hands.", COPILOT },
-    { "The runway was exactly where they left it.", COPILOT },
-    { "I am in charge of looking left.", COPILOT },
-    { "Aim for the numbers. Apologize to the rest of the runway.", COPILOT },
-    { "I am wide awake at sunrise. It is my one real qualification.", COPILOT },
-    { "The horizon keeps its distance. Admirable.", COPILOT },
-    { "Small airport, big sky, good coffee.", COPILOT },
-    { "I packed snacks. That was my whole briefing.", COPILOT },
-    { "Autumn is the land showing off for people with altitude.", COPILOT },
-    { "You can take the bird out of the sky. In my case it was easy.", COPILOT },
-    { "Never race a thunderstorm. It does not know it is racing.", COPILOT },
-    { "Keep the shiny side up and the greasy side down.", SAYING },
-    { "Chuck Yeager flew faster than sound. I have never caught up with my own crowing.", COPILOT DOT "This day in 1947" },
-    { "A hundred-dollar hamburger tastes better than a five-dollar one.", COPILOT },
-    { "TAF: Tomorrow, Approximately Fine.", COPILOT },
-    { "Sit up straight. The airplane can tell.", COPILOT },
-    { "Even eagles sit down now and then.", COPILOT },
-    { "Today\xE2\x80\x99" "s forecast includes sky, with a chance of more sky.", COPILOT },
-    { "Every hangar has a chair, a story and somebody still telling it.", COPILOT },
-    { "Good pilots read the weather. Great pilots read it twice.", COPILOT },
-    { "The calmest voice in the cockpit is usually right.", COPILOT },
-    { "Railroads were the first navigation app.", COPILOT },
-    { "Some people have a corner office. Some people have a wingtip.", COPILOT },
-    { "My center of gravity is mostly breakfast.", COPILOT },
-    { "Forecasts are a promise made by a cloud.", COPILOT },
-    { "I brought a spare feather in case we lose one.", COPILOT },
-    { "Every pilot was a passenger who asked too many questions.", COPILOT },
-    { "The world is small from up here, but the parking spots are smaller.", COPILOT },
-    { "Flying is the second greatest thrill. Landing is the first.", SAYING },
-    { "I am dressed as a pilot. Nobody has noticed.", COPILOT },
-    /* November */
-    { "Airplanes are mostly paperwork that flies.", COPILOT },
-    { "Flaps are how a wing says whoa.", COPILOT },
-    { "Greaser landings happen when nobody is watching.", COPILOT },
-    { "If in doubt, more daylight.", COPILOT },
-    { "Let the lake be the lake and the runway be the runway.", COPILOT },
-    { "The best avionics upgrade is a nap.", COPILOT },
-    { "If you are fighting the controls, ask who started it.", COPILOT },
-    { "Every mile looks better with a wing in the picture.", COPILOT },
-    { "The sky does not care about your schedule, which is why it is relaxing.", COPILOT },
-    { "I checked the weather. It is outside.", COPILOT },
-    { "The moon is a very good landing light with a very long cord.", COPILOT },
-    { "Morning air is the good silverware of the sky.", COPILOT },
-    { "Fly the airplane you have, not the one in the brochure.", COPILOT },
-    { "The pattern is a rectangle with opinions.", COPILOT },
-    { "There is no traffic up here. There is, however, traffic pattern.", COPILOT },
-    { "Fuel is limited. Gravity is forever.", SAYING },
-    { "Nosewheel up, chin up.", COPILOT },
-    { "Wave at kids by the fence. That is how it starts.", COPILOT },
-    { "Tailwinds are a gift. Headwinds are extra flying for the same price.", COPILOT },
-    { "Keep a little speed, a little height and a little humor in reserve.", COPILOT },
-    { "Two men rode a hot-air balloon over Paris, the first free flight with people aboard.", COPILOT DOT "This day in 1783" },
-    { "Captain, you look sharp today. I checked with one eye.", COPILOT },
-    { "I dreamed I was a goose. Excellent range.", COPILOT },
-    { "I know three knots. One of them is on my scarf.", COPILOT },
-    { "Do not ask a rooster what time it is. He will tell you.", COPILOT },
-    { "Somewhere a controller is having a long day. Be brief and be kind.", COPILOT },
-    { "The compass turns slowly because it is thinking.", COPILOT },
-    { "Confidence is good. Fuel is better.", COPILOT },
-    { "Weight and balance: finally, math about lunch.", COPILOT },
-    { "If the map and the ground disagree, believe the ground.", COPILOT },
-    /* December */
-    { "I looked for the big X on the map. Do not land on the big X.", COPILOT },
-    { "Keep your scarf dry and your battery charged.", COPILOT },
-    { "It\xE2\x80\x99" "s best to keep the pointed end going forward as much as possible.", SAYING },
-    { "The first thousand feet are for the pilot. The rest are for the soul.", COPILOT },
-    { "Do not chase the needles. They are faster than you.", COPILOT },
-    { "You handle the wings. I will handle morale.", COPILOT },
-    { "Two wings, one engine, zero complaints.", COPILOT },
-    { "My goggles are up here because the sky is easier to see without them.", COPILOT },
-    { "Left base, right base, home base.", COPILOT },
-    { "Say what you need in the first five words. Then stop crowing.", COPILOT },
-    { "The logbook remembers what the pilot rounds up.", COPILOT },
-    { "That is a lot of dials for one direction.", COPILOT },
-    { "Density altitude is the air calling in sick.", COPILOT },
-    { "Unable is a complete sentence.", COPILOT },
-    { "Nobody ever got lost following a river home.", COPILOT },
-    { "Pack a sweater. Up is colder than it looks.", COPILOT },
-    { "Twelve seconds, 120 feet. The Wright brothers got us all started at Kitty Hawk.", COPILOT DOT "This day in 1903" },
-    { "Wake turbulence: the only thing bigger airplanes give away for free.", COPILOT },
-    { "I would trade my best feather for five more knots.", COPILOT },
-    { "Never let an airplane take you somewhere your brain has not been five minutes earlier.", SAYING },
-    { "Every pilot looks up at the sound of an engine. Every single time.", COPILOT },
-    { "Weather reports are the past tense of the sky.", COPILOT },
-    { "The sky has no speed bumps. We checked.", COPILOT },
-    { "Unidentified sleigh, eight reindeer, no flight plan. Cleared to land.", COPILOT },
-    { "Merry Christmas, Captain. I got you the sky. It would not fit in the box.", COPILOT },
-    { "The sky is big. The other airplane is always in your part of it.", COPILOT },
-    { "Cross-country: when you are not sure why, but you packed a charger.", COPILOT },
-    { "Which came first, the pilot or the egg?", COPILOT },
-    { "A plan is good. A plan with an alternate is better.", COPILOT },
-    { "The best stories begin with: so there we were.", COPILOT },
-    { "Last flight of the year. Log it, smile, tie it down.", COPILOT },
+    /* Flying, June 1993 */
+    { "An airplane is a heavy thing even before they put the food on it.", "Dave Barry, 1993" },
+    /* Samurai!, foreword, 1956 */
+    { "But to fly is just like swimming. You do not forget easily.", "Saburo Sakai, 1956" },
+    /* Rules to Fly By, Flying, March 1983 */
+    { "A good pilot may be disappointed by his airplane, but it will never surprise him.", "Len Morgan, 1983" },
+    /* Some Aeronautical Experiments, Western Society of Engineers, 18 September 1901 */
+    { "If you are looking for perfect safety, you will do well to sit on a fence and watch the birds.", "Wilbur Wright, 1901" },
+    /* c. 1896, quoted by Herbert N. Casson, The American Magazine, 1906 */
+    { "Whoever would master the air must learn to imitate the bird\xE2\x80\x99s dexterity.", "Otto Lilienthal" },
+    /* The Cannibal Queen, 1993 */
+    { "Mistakes are inevitable in aviation, especially when one is still learning new things.", "Stephen Coonts, 1993" },
+    /* King James Version */
+    { "They shall mount up with wings as eagles.", "Isaiah 40:31" },
+    /* West with the Night, 1942 */
+    { "Harmony comes gradually to a pilot and his plane.", "Beryl Markham, 1942" },
+    /* The New York Times, 22 April 1931 */
+    { "Like a great graceful bird sailing through the illimitable skies.", "Helen Keller, 1931" },
+    /* The History of the War in the Air 1914-1918, 1922 */
+    { "The engine is the heart of an aeroplane, but the pilot is its soul.", "Sir Walter A. Raleigh, 1922" },
+    /* The Fun of It, 1932 */
+    { "It doesn\xE2\x80\x99t take any more prowess to be a super-flyer than it does to be a super something else.", "Amelia Earhart, 1932" },
+    /* The Air Man, 1917 */
+    { "Any one who has common-sense and patience may learn to fly.", "Francis A. Collins, 1917" },
+    /* Lockheed SR-71: The Secret Missions Exposed, 1993 */
+    { "You\xE2\x80\x99ve never been lost until you\xE2\x80\x99ve been lost at Mach 3.", "Paul F. Crickmore, 1993" },
+    /* Gull Ability, Flying, June 1997 */
+    { "They do not conquer the air; they romance it.", "Peter Garrison, 1997" },
+    /* Flying Is Changing Women, Pictorial Review, June 1930 */
+    { "When I see an airplane flying I just ache all over to be up there.", "Margery Brown, 1930" },
+    /* The Atlantic Monthly, July 1945 */
+    { "Once you have learned to fly your plane, it is far less fatiguing to fly than it is to drive a car.", "William T. Piper, 1945" },
+    /* The Kettering Digest, 1956 */
+    { "The Wright brothers flew through the smoke screen of impossibility.", "Charles Kettering" },
+    /* On her pilot license, 8 March 1910; quoted in Women Aviators, 2009 */
+    { "Flying is the best possible thing for women.", "Raymonde de Laroche, 1910" },
+    /* BBC interview, 23 April 2013 */
+    { "I\xE2\x80\x99m the king of the castle up here.", "Eric \xE2\x80\x9CWinkle\xE2\x80\x9D Brown, 2013" },
+    /* Hour of Gold, Hour of Lead, introduction, 1973 */
+    { "Flying was a very tangible freedom.", "Anne Morrow Lindbergh, 1973" },
+    /* Letter to Octave Chanute, 13 May 1900 */
+    { "For some years I have been afflicted with the belief that flight is possible to man.", "Wilbur Wright, 1900" },
+    /* West with the Night, 1942 */
+    { "I learned what every dreaming child needs to know: that no horizon is so far that you cannot get above it or beyond it.", "Beryl Markham, 1942" },
+    /* Wind, Sand and Stars, 1939 */
+    { "A pilot\xE2\x80\x99s business is with the wind, and with the stars, with night, with sand, with the sea.", "Antoine de Saint-Exup\xC3\xA9ry, 1939" },
+    /* Air Line Pilot, March 1997 */
+    { "There\xE2\x80\x99s a big difference between a pilot and an aviator.", "E. B. Jeppesen, 1997" },
+    /* Fate Is the Hunter, 1961 */
+    { "Anyone can do the job when things are going right. In this business we play for keeps.", "Ernest K. Gann, 1961" },
+    /* The Spirit of St. Louis, 1953 */
+    { "Trees become bushes; barns, toys; cows turn into rabbits as we climb.", "Charles Lindbergh, 1953" },
+    /* The Beauty of Gliding, introduction, 1960 */
+    { "The air to a glider pilot is a reality, not a shadow on a screen.", "Philip Wills, 1960" },
+    /* Cosmopolitan, August 1932 */
+    { "I have flown above and below and through other seas of clouds.", "Amelia Earhart, 1932" },
+    /* The Aeronautical Annual, 1896 */
+    { "To learn to fly one must learn to balance.", "James Howard Means, 1896" },
+    /* Stick and Rudder, 1944 */
+    { "Flying is done largely with the imagination.", "Wolfgang Langewiesche, 1944" },
+    /* The New York Times, 20 September 2001 */
+    { "The desire to reach for the sky runs deep in our human psyche.", "C\xC3\xA9sar Pelli, 2001" },
+    /* West with the Night, 1942 */
+    { "For all professional pilots there exists a kind of guild, without charter and without by-laws.", "Beryl Markham, 1942" },
+    /* North to the Orient, 1935 */
+    { "Travelers are always discoverers, especially those who travel by air.", "Anne Morrow Lindbergh, 1935" },
+    /* Letter to Octave Chanute, 13 May 1900 */
+    { "What is chiefly needed is skill rather than machinery.", "Wilbur Wright, 1900" },
+    /* Letter to Horace Lytle, 27 December 1941 */
+    { "Learning the secret of flight from a bird was a good deal like learning the secret of magic from a magician.", "Orville Wright, 1941" },
+    /* Quoted in Pauline Gower: Pioneering Leader of the Spitfire Women, 2022 */
+    { "To be alone in the air at night is to be very much alone indeed.", "Pauline Gower" },
+    /* Quoted in Women Know Everything!, 2007 */
+    { "In the early days they said I was trying to make a statement, but I was just trying to make a living.", "Bonnie Tiburzi" },
+    /* Wind, Sand and Stars, 1939 */
+    { "The airplane has unveiled for us the true face of the earth.", "Antoine de Saint-Exup\xC3\xA9ry, 1939" },
+    /* Stick and Rudder, 1944 */
+    { "Get rid at the outset of the idea that the airplane is only an air-going sort of automobile.", "Wolfgang Langewiesche, 1944" },
+    /* Sled Driver, 1992 */
+    { "The cockpit was my office.", "Brian Shul, 1992" },
+    /* Rules to Fly By, Flying, March 1983 */
+    { "The sharpest captains are the easiest to work with.", "Len Morgan, 1983" },
+    /* High, Wide, and Frightened, preface, 1938 */
+    { "If you have flown, perhaps you can understand the love a pilot develops for flight.", "Louise Thaden, 1938" },
+    /* King James Version */
+    { "Oh that I had wings like a dove! for then would I fly away, and be at rest.", "Psalm 55:6" },
+    /* Ladybirds II, 1993 */
+    { "You must learn how to face danger and understand fear, yet not be afraid.", "Betty Skelton, 1993" },
+    /* The Spirit of St. Louis, 1953 */
+    { "In my profession life itself depends on accuracy.", "Charles Lindbergh, 1953" },
+    /* Fate Is the Hunter, 1961 */
+    { "You can always tell when a man has lost his soul to flying.", "Ernest K. Gann, 1961" },
+    /* Continental Airlines head, quoted in a 2000 book on airline executives */
+    { "I\xE2\x80\x99ve never known an industry that can get into people\xE2\x80\x99s blood the way aviation does.", "Robert Six" },
+    /* Firebreak, 1991 */
+    { "Never fly in the same cockpit with someone braver than you.", "Richard Herman Jr., 1991" },
+    /* Remark at a banquet, Le Mans, 24 September 1908 */
+    { "I know of only one bird, the parrot, that talks, and he can\xE2\x80\x99t fly very high.", "Wilbur Wright, 1908" },
+    /* Jackie Cochran: An Autobiography, 1987 */
+    { "They don\xE2\x80\x99t build airplanes that take superhumans to fly them.", "Chuck Yeager, 1987" },
+    /* Quoted in John Glenn: Astronaut and Senator, 2000 */
+    { "I was sold on flying as soon as I had a taste for it.", "John Glenn" },
+    /* Omaha World Herald, 10 October 1928 */
+    { "I go wherever I please, or rather wherever I can land.", "Amelia Earhart, 1928" },
+    /* The Spirit of St. Louis, 1953 */
+    { "Flying has torn apart the relationship of space and time; it uses our old clock but with new yardsticks.", "Charles Lindbergh, 1953" },
+    /* Washington Post Magazine, 11 July 1999 */
+    { "Pilots take no special joy in walking. Pilots like flying.", "Neil Armstrong" },
+    /* L'Aviation; ses debuts, son developpement, 1908 (translated) */
+    { "To invent an airplane is nothing. To build one is something. To fly is everything.", "Ferdinand Ferber, 1908" },
+    /* Quoted in Capt. Jepp and the Little Black Book, 2007 */
+    { "I didn\xE2\x80\x99t start out to chart the skies; it\xE2\x80\x99s just no one had done it before.", "E. B. Jeppesen" },
+    /* Flying the Aeronca, 1981 */
+    { "When a flight is proceeding incredibly well, something was forgotten.", "Robert Livingston, 1981" },
+    /* Journal, 25 May 1843 */
+    { "The Sky is the daily bread of the eyes.", "Ralph Waldo Emerson, 1843" },
+    /* Airport Journals, May 2010 */
+    { "Flying has taught me more about who I really am than anything I\xE2\x80\x99ve ever done.", "Kurt Russell, 2010" },
+    /* Letter to Milton Wright, 9 September 1900 */
+    { "Carelessness and overconfidence are usually more dangerous than deliberately accepted risks.", "Wilbur Wright, 1900" },
+    /* Financial Times, 17 April 2015 */
+    { "We\xE2\x80\x99re an aspiring species that doesn\xE2\x80\x99t have wings.", "Mark Vanhoenacker, 2015" },
+    /* Dallas Morning News, 7 December 1933 */
+    { "By the time I was 200 feet in the air, I knew I must learn to be a pilot.", "Amelia Earhart, 1933" },
+    /* The Flying Man, McClure's Magazine, September 1894 */
+    { "No one can realize how substantial the air is, until he feels its supporting power beneath him.", "Otto Lilienthal, 1894" },
+    /* Island in the Sky, foreword, 1944 */
+    { "Flying is hypnotic and all pilots are willing victims to the spell.", "Ernest K. Gann, 1944" },
+    /* Flying the Aeronca, 1981 */
+    { "The pilot who teaches himself has a fool for a student.", "Robert Livingston, 1981" },
+    /* Popular Mechanics, June 2009 */
+    { "Every flying machine has its own unique characteristics, some good, some not so good.", "Neil Armstrong, 2009" },
+    /* Nothing by Chance, 1969 */
+    { "An airplane stands for freedom, for joy, for the power to understand, and to demonstrate that understanding.", "Richard Bach, 1969" },
+    /* 1938; quoted in Women Who Fly, 2018 */
+    { "Flying is the only real freedom we are privileged to possess.", "Louise Thaden, 1938" },
+    /* Logbook while flying the Atlantic, June 1928 */
+    { "I am getting housemaid\xE2\x80\x99s knee kneeling here gulping beauty.", "Amelia Earhart, 1928" },
+    /* News conference after his Atlantic flight, May 1927 */
+    { "I don\xE2\x80\x99t believe in taking foolish chances. But nothing can be accomplished by not taking a chance at all.", "Charles Lindbergh, 1927" },
+    /* The Black Watch, 1989 */
+    { "It\xE2\x80\x99s when things are going just right that you\xE2\x80\x99" "d better be suspicious.", "Ernest K. Gann, 1989" },
+    /* c. 1896, quoted by Herbert N. Casson, The American Magazine, 1906 */
+    { "Every bird is an acrobat.", "Otto Lilienthal" },
+    /* Aircraft and Submarines, 1918 */
+    { "The successful pilot must have a quick eye and steady nerves.", "Willis J. Abbot, 1918" },
+    /* Reaching for the Skies, BBC, 1988 */
+    { "A fighter pilot is a man in love with flying.", "Brig. Gen. Robin Olds, 1988" },
+    /* The Aeronautical Annual, 1897 */
+    { "All agreed that the sensation of coasting on the air was delightful.", "Octave Chanute, 1897" },
+    /* Last Flight, 1937 */
+    { "The time to worry is three months before a flight.", "Amelia Earhart, 1937" },
+    /* Biplane, 1966 */
+    { "The man who flies an airplane, then, to be the best possible pilot, must be a believer in the unseen.", "Richard Bach, 1966" },
+    /* Gravity's Rainbow, 1973 */
+    { "Real flight and dreams of flight go together.", "Thomas Pynchon, 1973" },
+    /* c. 1896, quoted by Herbert N. Casson, The American Magazine, 1906 */
+    { "We must fly and fall, and fly and fall, until we can fly without falling.", "Otto Lilienthal" },
+    /* One Hour to Madness and Joy, Leaves of Grass, 1860 */
+    { "O to speed where there is space enough and air enough at last!", "Walt Whitman, 1860" },
+    /* American Foundation for the Blind, June 1946 */
+    { "It was wonderful to feel the delicate movement of the aircraft through the controls.", "Helen Keller, 1946" },
+    /* Journal, 3 April 1852 */
+    { "The bluebird carries the sky on his back.", "Henry David Thoreau, 1852" },
+    /* My Flight from Hawaii, National Geographic, May 1935 */
+    { "Worry and fatigue are relentless enemies to good judgment.", "Amelia Earhart, 1935" },
+    /* Letter to Orville Wright, 25 August 1908 */
+    { "Do not let yourself be forced into doing anything before you are ready.", "Wilbur Wright, 1908" },
+    /* AOPA Pilot, November 1996 */
+    { "Mix ignorance with arrogance at low altitude and the results are almost guaranteed to be spectacular.", "Bruce Landsberg, 1996" },
+    /* 1921 */
+    { "Flying is like the most irresistible intoxication.", "Sydney Carline, 1921" },
+    /* The Decline and Fall of the Roman Empire, 1776-1788 */
+    { "The winds and the waves are always on the side of the ablest navigators.", "Edward Gibbon" },
+    /* Interview, The Disciples of Flight, 2019 */
+    { "Life doesn\xE2\x80\x99t get complicated until you land.", "Patty Wagstaff, 2019" },
+    /* Of a Fire on the Moon, 1970 */
+    { "The love of flying demands the attention of a lover to the moods of weather.", "Norman Mailer, 1970" },
+    /* 20 Hrs 40 Mins, 1928 */
+    { "Trouble in the air is very rare. It is hitting the ground that causes it.", "Amelia Earhart, 1928" },
+    /* High, Wide, and Frightened, foreword, 1938 */
+    { "A pilot who says he has never been frightened in an airplane is, I\xE2\x80\x99m afraid, lying.", "Louise Thaden, 1938" },
+    /* Locksley Hall, 1842 */
+    { "Saw the heavens fill with commerce, argosies of magic sails.", "Alfred, Lord Tennyson, 1842" },
+    /* My Secret War, 1979 */
+    { "A pilot lives in a world of perfection, or not at all.", "Richard S. Drury, 1979" },
+    /* AARP The Magazine, 23 May 2011 */
+    { "I\xE2\x80\x99m just another pilot. I love it.", "Harrison Ford, 2011" },
+    /* On the Spitfire; Spitfire Ace, 2004 */
+    { "You\xE2\x80\x99re not flying an airplane, you\xE2\x80\x99ve got wings on your back.", "Bob Doe, 2004" },
+    /* Poenulus (translated) */
+    { "Flying without feathers is not easy; my wings have no feathers.", "Plautus, c. 200 BC" },
+    /* Fly America First, Hearst's International-Cosmopolitan, October 1929 */
+    { "As flying enters into everyday life, the dreams of centuries become actualities.", "Amelia Earhart, 1929" },
+    /* English Proverbs, 1670 */
+    { "In a calm sea every man is a pilot.", "John Ray, 1670" },
+    /* Quoted in The Crowd Pleasers, 2018 */
+    { "Always keep an out in your hip pocket.", "Beverly \xE2\x80\x9C" "Bevo\xE2\x80\x9D Howard" },
+    /* The Marriage of Heaven and Hell, 1790-1793 */
+    { "No bird soars too high, if he soars with his own wings.", "William Blake" },
+    /* Code One magazine, April 1995 */
+    { "I just wanted to fly airplanes.", "Lt. Col. Jackie Parker, 1995" },
+    /* The Telegraph, 7 June 2005 */
+    { "All modern aircraft have four dimensions: span, length, height and politics.", "Sir Sydney Camm" },
+    /* Tee Emm, RAF training publication, 1943 (origin unknown) */
+    { "Any landing you can walk away from is a good one!", "RAF magazine Tee Emm, 1943" },
+    /* 20 Hrs 40 Mins, 1928 */
+    { "In soloing, as in other activities, it is far easier to start something than it is to finish it.", "Amelia Earhart, 1928" },
+    /* My Three Big Flights, 1912 */
+    { "Danger is one of the attractions in flying.", "Jean Conneau, 1912" },
+    /* Sport Aviation, June 2019 */
+    { "If you\xE2\x80\x99re tired of takeoffs, you\xE2\x80\x99re tired of life.", "Dave Matheny, 2019" },
+    /* Wind, Sand and Stars, 1939 */
+    { "The machine does not isolate man from the great problems of nature but plunges him more deeply into them.", "Antoine de Saint-Exup\xC3\xA9ry, 1939" },
+    /* Washington Post Magazine, 11 July 1999 */
+    { "Pilots generally take pride in a good landing, not in getting out of the vehicle.", "Neil Armstrong" },
+    /* Instagram, 19 August 2020 */
+    { "I never tire of the beauty of the earth by day or the sky by night.", "Sully Sullenberger, 2020" },
+    /* High Flight, 1941 */
+    { "Oh! I have slipped the surly bonds of Earth and danced the skies on laughter-silvered wings.", "John Gillespie Magee Jr., 1941" },
+    /* Last Flight, 1937 */
+    { "It was a night of stars. Stars hung outside my cockpit window near enough to touch.", "Amelia Earhart, 1937" },
+    /* Rolex advertisements, mid-1990s */
+    { "If you want to grow old as a pilot, you\xE2\x80\x99ve got to know when to push it, and when to back off.", "Chuck Yeager" },
+    /* Flying the Aeronca, 1981 */
+    { "A 10 cent fuse will protect itself by destroying the $2,000 radio to which it is attached.", "Robert Livingston, 1981" },
+    /* Soaring magazine, 1967 */
+    { "Although powered aircraft may express the language of flight, soaring is its eloquence.", "Richard Miller, 1967" },
+    /* King James Version */
+    { "Yea, he did fly upon the wings of the wind.", "Psalm 18:10" },
+    /* The Spirit of St. Louis, 1953 */
+    { "Sometimes, flying feels too godlike to be attained by man.", "Charles Lindbergh, 1953" },
+    /* On joining Southwest Airlines, 1996 */
+    { "All my life, I\xE2\x80\x99ve never been able to get enough airplanes.", "Robert \xE2\x80\x9CHoot\xE2\x80\x9D Gibson, 1996" },
+    /* San Diego Union-Tribune, 1992 */
+    { "Anybody who\xE2\x80\x99s not interested in model airplanes must have a screw loose someplace.", "Paul MacCready, 1992" },
+    /* Fate Is the Hunter, 1961 */
+    { "Rule books are paper. They will not cushion a sudden meeting of stone and metal.", "Ernest K. Gann, 1961" },
+    /* 20 Hrs 40 Mins, 1928 */
+    { "Ours is the commencement of a flying age, and I am happy to have popped into existence at a period so interesting.", "Amelia Earhart, 1928" },
 };
 
-#define N ((int)(sizeof QUOTES / sizeof QUOTES[0]))
-_Static_assert(sizeof QUOTES / sizeof QUOTES[0] == 366, "one quote per day, leap day included");
+/* Shown on their own date instead, and only then. */
+static const struct {
+    int mon, mday;
+    quote_t q;
+} DATED[] = {
+    /* New Year's Day. Gold medal acceptance speech, Paris, 5 November 1908 */
+    { 1, 1, { "We can see far enough already to be certain that the future will be glorious.", "Wilbur Wright, 1908" } },
+    /* Wilbur Wright born, 1867. Letter to Octave Chanute, 13 May 1900 */
+    { 4, 16, { "It is possible to fly without motors, but not without knowledge and skill.", "Wilbur Wright, 1900" } },
+    /* Lindbergh lands in Paris, 1927. The Spirit of St. Louis, 1953, on sighting Ireland in 1927 */
+    { 5, 21, { "I\xE2\x80\x99ve been to eternity and back.", "Charles Lindbergh, 1953" } },
+    /* First nonstop Atlantic flight, 1919. On hearing of Alcock and Brown's flight; quoted in Famous First Flights That Changed History, 1968 */
+    { 6, 15, { "What? Only sixteen hours! Are you sure?", "Orville Wright, 1919" } },
+    /* Apollo 11 lands, 1969. Apollo 11, 20 July 1969 */
+    { 7, 20, { "That\xE2\x80\x99s one small step for [a] man; one giant leap for mankind.", "Neil Armstrong, 1969" } },
+    /* Amelia Earhart born, 1897. The Fun of It, 1932 */
+    { 7, 24, { "Flying might not be all plain sailing, but the fun of it is worth the price.", "Amelia Earhart, 1932" } },
+    /* Bleriot crosses the Channel, 1909. Quoted in Les chevaliers de l'air, 1923 (translated) */
+    { 7, 25, { "The most beautiful dream that has haunted the heart of man since Icarus is today reality.", "Louis Bl\xC3\xA9riot" } },
+    /* Orville Wright born, 1871. The Future of the Aeroplane, Country Life in America, January 1909 */
+    { 8, 19, { "The exhilaration of flying is too keen, the pleasure too great, for it to be neglected as a sport.", "Orville Wright, 1909" } },
+    /* Yeager breaks the sound barrier, 1947. Air Force magazine, September 1985 */
+    { 10, 14, { "There\xE2\x80\x99s no such thing as a natural-born pilot.", "Chuck Yeager, 1985" } },
+    /* First powered flight, 1903. Telegram to Milton Wright, 17 December 1903 */
+    { 12, 17, { "Success four flights Thursday morning all against twenty one mile wind.", "Orville Wright, telegram, 1903" } },
+    /* Christmas Day. Broadcast from lunar orbit, 24 December 1968 */
+    { 12, 25, { "Good night, good luck, a Merry Christmas, and God bless all of you, all of you on the good Earth.", "Frank Borman, Apollo 8, 1968" } },
+};
 
-int quotes_count(void) { return N; }
+#define N       ((int)(sizeof QUOTES / sizeof QUOTES[0]))
+#define N_DATED ((int)(sizeof DATED / sizeof DATED[0]))
 
-const quote_t *quote_get(int index) { return &QUOTES[index]; }
+int quotes_count(void) { return N + N_DATED; }
+
+const quote_t *quote_get(int index) { return index < N ? &QUOTES[index] : &DATED[index - N].q; }
 
 const quote_t *quote_for(time_t now)
 {
     struct tm tm;
     localtime_r(&now, &tm);
+    for (int i = 0; i < N_DATED; i++)
+        if (DATED[i].mon == tm.tm_mon + 1 && DATED[i].mday == tm.tm_mday) return &DATED[i].q;
     int y = tm.tm_year + 1900, day = tm.tm_yday;
     int leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     if (!leap && day >= 59) day++; /* skip February 29 */
