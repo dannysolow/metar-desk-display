@@ -473,7 +473,7 @@ static const quote_t *quote_on(int y, int m, int d, int hour)
 
 static void test_quotes(void)
 {
-    EXPECT_INT(quotes_count(), 366);
+    EXPECT_INT(quotes_count() >= 100, 1);
     int too_long = 0, repeats = 0, uncredited = 0;
     for (int i = 0; i < quotes_count(); i++) {
         if (strlen(quote_get(i)->text) > QUOTE_MAX_LEN) too_long++;
@@ -487,14 +487,22 @@ static void test_quotes(void)
 
     EXPECT_INT(quote_on(2026, 12, 9, 0) == quote_on(2026, 12, 9, 23), 1);
     EXPECT_INT(quote_on(2026, 12, 9, 23) == quote_on(2026, 12, 10, 0), 0);
-    /* Dates keep their quote in leap years, and only leap years show February 29. */
-    EXPECT_INT(quote_on(2027, 1, 1, 9) == quote_get(0), 1);
-    EXPECT_INT(quote_on(2028, 2, 29, 9) == quote_get(59), 1);
-    EXPECT_INT(quote_on(2027, 3, 1, 9) == quote_get(60), 1);
-    EXPECT_INT(quote_on(2028, 3, 1, 9) == quote_get(60), 1);
-    EXPECT_INT(quote_on(2026, 12, 31, 9) == quote_get(365), 1);
+    /* Dates keep their quote in leap years. */
+    EXPECT_INT(quote_on(2027, 3, 1, 9) == quote_on(2028, 3, 1, 9), 1);
+    EXPECT_INT(quote_on(2027, 11, 5, 9) == quote_on(2028, 11, 5, 9), 1);
+    /* Some dates have their own quote, which shows on no other day. */
     EXPECT_INT(strstr(quote_on(2026, 12, 25, 9)->text, "Merry Christmas") != NULL, 1);
-    EXPECT_INT(strstr(quote_on(2026, 12, 17, 9)->text, "Kitty Hawk") != NULL, 1);
+    EXPECT_INT(strstr(quote_on(2026, 12, 17, 9)->text, "four flights") != NULL, 1);
+    EXPECT_STR(quote_on(2026, 7, 20, 9)->by, "Neil Armstrong, 1969");
+    EXPECT_INT(quote_on(2026, 12, 24, 9) == quote_on(2026, 12, 25, 9), 0);
+    /* Every quote comes up in a year. */
+    int unseen = 0;
+    for (int i = 0; i < quotes_count(); i++) {
+        int seen = 0;
+        for (int d = 1; d <= 365; d++) seen |= quote_on(2027, 1, d, 12) == quote_get(i);
+        unseen += !seen;
+    }
+    EXPECT_INT(unseen, 0);
 }
 
 int main(int argc, char **argv)
