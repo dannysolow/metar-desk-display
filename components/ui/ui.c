@@ -794,7 +794,7 @@ static void build_quote(void)
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_t *who = label(col, &font_inter_600_13, C_LABEL);
     lv_obj_set_style_text_letter_space(who, 1, 0);
-    lv_label_set_text(who, "WORDS FROM YOUR CO-PILOT");
+    lv_label_set_text(who, "QUOTE OF THE DAY");
     spacer(col);
     Q.text = label(col, &font_inter_700_36, C_VALUE);
     lv_obj_set_width(Q.text, LV_PCT(100));
@@ -818,9 +818,9 @@ void ui_show_quote(const quote_t *q, const char *clock, const char *date, ui_pag
     if (sz.y > 230) font = &font_inter_600_28;
     lv_obj_set_style_text_font(Q.text, font, 0);
     set_text(Q.text, text);
-    set_text(Q.by, q->by);
-    if (q->by[0]) lv_obj_remove_flag(Q.by, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(Q.by, LV_OBJ_FLAG_HIDDEN);
+    char by[64];
+    snprintf(by, sizeof by, "\xE2\x80\x93 %s", q->by); /* en dash: the fonts have no em dash */
+    set_text(Q.by, by);
     set_text(Q.f.clock, clock);
     set_text(Q.f.date, date);
     pager_set(&Q.f.pager, pg);

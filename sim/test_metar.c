@@ -474,14 +474,16 @@ static const quote_t *quote_on(int y, int m, int d, int hour)
 static void test_quotes(void)
 {
     EXPECT_INT(quotes_count(), 366);
-    int too_long = 0, repeats = 0;
+    int too_long = 0, repeats = 0, uncredited = 0;
     for (int i = 0; i < quotes_count(); i++) {
         if (strlen(quote_get(i)->text) > QUOTE_MAX_LEN) too_long++;
+        if (!quote_get(i)->by[0]) uncredited++;
         for (int j = 0; j < i; j++)
             if (!strcmp(quote_get(i)->text, quote_get(j)->text)) repeats++;
     }
     EXPECT_INT(too_long, 0);
     EXPECT_INT(repeats, 0);
+    EXPECT_INT(uncredited, 0);
 
     EXPECT_INT(quote_on(2026, 12, 9, 0) == quote_on(2026, 12, 9, 23), 1);
     EXPECT_INT(quote_on(2026, 12, 9, 23) == quote_on(2026, 12, 10, 0), 0);

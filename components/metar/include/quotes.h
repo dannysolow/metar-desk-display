@@ -6,7 +6,7 @@
 
 typedef struct {
     const char *text; /* without quotation marks */
-    const char *by;   /* "" for lines written for this display */
+    const char *by;   /* who said it, never empty; shown under the quote */
 } quote_t;
 
 int quotes_count(void);
